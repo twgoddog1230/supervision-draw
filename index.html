@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>督導抽籤小幫手</title>
+<meta name="claude:search" content="聯合督導的一鍵抽籤工具：三個主辦單位輪流主辦十二個月，每月抽出要去哪一組的哪個受督導單位。可以設定單位名稱、加上公平條件、用抽籤碼驗證結果，並把結果匯出成文字、圖片或 CSV。介面是黑白配薄荷綠，用十二格月曆卡片呈現，類似拉霸翻牌的抽籤動畫。">
+<meta name="theme-color" content="#b8f5d0">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-512.png">
+<link rel="icon" href="icon-512.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="督導抽籤">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Noto+Sans+TC:wght@400;500;700;900&family=Space+Grotesk:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b0b0b);--ink:light-dark(#0b0b0b,#f2f2f2);--mute:light-dark(#5c5c5c,#a3a3a3);--line:light-dark(#e3e3e3,#262626);--soft:light-dark(#f4f4f4,#161616);--mint:#b8f5d0;--field:light-dark(#b8f5d0,#0b0b0b);--fink:light-dark(#0b0b0b,#b8f5d0);--card:light-dark(#ffffff,#121212)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{font-size:100%;scroll-padding-top:72px}html.big{font-size:118%}
+body{margin:0;background:var(--bg);color:var(--ink);font:1rem/1.55 Inter,"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(22px,3.5vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+.scroll{overflow-x:auto}
+h1,h2,h3{font-family:"Space Grotesk","Noto Sans TC",sans-serif;line-height:1.05;margin:0}
+h1{font-size:clamp(2rem,5vw,3.25rem);font-weight:900}
+h2{font-size:clamp(1.4rem,3vw,1.9rem);font-weight:700;margin-bottom:14px}
+h3{font-size:1.1rem;font-weight:700}
+button,select,input{font:inherit;font-size:1rem;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid #1a7f4b;outline-offset:2px}
+
+/* top bar */
+.top{background:var(--field);color:var(--fink);padding-block:10px;border-bottom:2px solid var(--fink)}
+.top .wrap{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:900;font-size:1.05rem;margin-right:auto;display:flex;align-items:center;gap:8px}
+.brand i{display:inline-grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--fink);color:var(--field);font-style:normal;font-family:"Space Grotesk";font-weight:700}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav a{color:inherit;text-decoration:none;padding:10px 14px;border-radius:999px;font-weight:600;min-height:44px;display:inline-flex;align-items:center}
+nav a[aria-current=page]{background:var(--fink);color:var(--field)}
+.tb{border:2px solid currentColor;background:transparent;border-radius:999px;padding:8px 12px;min-height:44px;font-weight:600}
+.tb[aria-pressed=true]{background:var(--fink);color:var(--field);border-color:var(--fink)}
+
+/* hero */
+.hero{background:var(--field);color:var(--fink)}
+.hero .wrap{display:grid;gap:clamp(18px,3vw,40px);grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:end}
+@media(max-width:860px){.hero .wrap{grid-template-columns:minmax(0,1fr)}}
+.kicker{font-weight:600;margin:0 0 10px}
+.status{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;align-items:center}
+.pill{display:inline-flex;align-items:center;gap:6px;border:2px solid var(--fink);border-radius:999px;padding:4px 12px;font-weight:600;font-size:.9rem}
+.pill.on{background:var(--fink);color:var(--field)}
+.seed{font-family:"Space Grotesk",monospace;letter-spacing:.06em}
+.panel{display:grid;gap:12px}
+.seg{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--fink);border-radius:14px;overflow:hidden}
+.seg label{display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;min-height:48px;cursor:pointer;font-weight:600;text-align:center}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(input:checked){background:var(--fink);color:var(--field)}
+.seg label:has(input:focus-visible){outline:3px solid #1a7f4b;outline-offset:-3px}
+details.opts{border:2px solid var(--fink);border-radius:14px;padding:0 14px}
+details.opts summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44px}
+.chk{display:flex;gap:10px;align-items:flex-start;padding:7px 0}
+.chk input{width:22px;height:22px;accent-color:#0b0b0b;flex:none;margin-top:2px}
+.chk small{display:block;opacity:.75}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.inp{border:2px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;min-height:44px;width:100%}
+.hero .inp{border-color:var(--fink);background:transparent}
+.go{background:var(--fink);color:var(--field);border:0;border-radius:18px;padding:18px 22px;font-size:1.35rem;font-weight:900;min-height:64px;display:flex;align-items:center;justify-content:center;gap:12px;font-family:"Noto Sans TC",sans-serif;transition:transform .12s}
+.go:active{transform:scale(.98)}
+.go:disabled{opacity:.6;cursor:wait}
+.go svg{width:28px;height:28px}
+
+/* board */
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:980px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.mc{border:2px solid var(--ink);border-radius:16px;padding:12px 14px 14px;background:var(--card);display:grid;gap:8px;align-content:start;min-height:9.5rem;position:relative}
+.mc .mt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mn{font-family:"Space Grotesk";font-weight:700;font-size:2.2rem;line-height:1}
+.mn small{font-size:1rem;font-family:"Noto Sans TC";margin-left:2px}
+.host{font-weight:700;background:var(--ink);color:var(--bg);border-radius:8px;padding:2px 9px;font-size:.95rem;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tag{display:inline-block;border-radius:999px;padding:1px 10px;font-size:.85rem;font-weight:600;border:2px solid var(--ink);justify-self:start}
+.g0 .tag{background:var(--ink);color:var(--bg)}
+.g1 .tag{background:transparent}
+.g2 .tag{background:var(--mint);color:#0b0b0b;border-color:var(--mint)}
+.g3 .tag{border-style:dashed}
+.unit{font-size:1.3rem;font-weight:900;line-height:1.2;font-family:"Noto Sans TC",sans-serif;overflow-wrap:anywhere}
+.mc.wait .unit{color:var(--mute);font-weight:500;font-size:1.05rem}
+.mc.wait .tag{opacity:.35}
+.mc.spin{border-color:var(--mute)}
+.mc.spin .unit,.mc.spin .tag{filter:blur(.6px);opacity:.7}
+.mc.land{animation:land .45s ease-out}
+@keyframes land{0%{transform:scale(1.06);background:var(--mint);color:#0b0b0b}100%{transform:none}}
+@media(prefers-reduced-motion:reduce){.mc.land{animation:none}.go{transition:none}}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
+.btn{border:2px solid var(--ink);background:var(--card);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
+.btn.pri{background:var(--ink);color:var(--bg)}
+.btn.mint{background:var(--mint);color:#0b0b0b;border-color:var(--mint)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.note{color:var(--mute);font-size:.9rem;margin:10px 0 0}
+
+/* overview */
+.ov{width:100%;border-collapse:separate;border-spacing:0;min-width:560px}
+.ov th,.ov td{padding:12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.ov thead th{font-size:.9rem;color:var(--mute);font-weight:600}
+.ov tbody th{font-weight:900;font-size:1.1rem;white-space:nowrap}
+.ov td b{display:block;font-size:1.05rem}
+.ov td span{color:var(--mute);font-size:.9rem}
+.ov .mm{font-family:"Space Grotesk";font-weight:700}
+.tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:6px}
+.tl i{height:12px;border-radius:3px;background:var(--soft)}
+.tl i.on{background:var(--ink)}
+
+/* settings */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.box{border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;align-content:start;background:var(--card)}
+.box label{font-size:.9rem;font-weight:600;color:var(--mute);display:grid;gap:4px}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px}
+.cnt{display:flex;gap:8px;flex-wrap:wrap}
+.cnt span{border-radius:999px;padding:3px 12px;font-weight:600;font-size:.9rem;background:var(--soft)}
+.cnt span.ok{background:var(--mint);color:#0b0b0b}
+.cnt span.bad{background:#ffd9d9;color:#8a0000}
+
+/* history */
+.hl{display:grid;gap:10px}
+.hi{border:2px solid var(--line);border-radius:16px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:center;background:var(--card)}
+.hi.cur{border-color:var(--ink)}
+.hi .meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.hi .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+@media(max-width:620px){.hi{grid-template-columns:minmax(0,1fr)}.hi .acts{justify-content:flex-start}}
+.badge{border-radius:999px;padding:2px 10px;font-size:.8rem;font-weight:700;background:var(--mint);color:#0b0b0b}
+.empty{border:2px dashed var(--line);border-radius:16px;padding:28px;text-align:center;color:var(--mute)}
+
+/* dialog + toast */
+dialog{border:2px solid var(--ink);border-radius:18px;padding:0;background:var(--bg);color:var(--ink);width:min(560px,calc(100vw - 32px));max-height:calc(100vh - 32px)}
+dialog::backdrop{background:rgb(0 0 0/.5)}
+.dlg{padding:20px;display:grid;gap:14px}
+.dlg img{width:100%;border-radius:10px;border:1px solid var(--line)}
+.dlg textarea{width:100%;min-height:220px;border:2px solid var(--line);border-radius:10px;padding:10px;background:var(--card);font:14px/1.6 "Noto Sans TC",sans-serif;color:inherit}
+#toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9;max-width:calc(100vw - 32px)}
+#toast.show{opacity:1}
+[hidden]{display:none!important}
+.ro .edit-only{display:none!important}
+footer{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line)}
+@media print{.top,.hero .panel,.bar,footer,nav,.noprint{display:none!important}.hero{background:#fff;color:#000}.mc{break-inside:avoid}body{background:#fff;color:#000}}
+</style>
+</head>
+<body>
+<header class="top band" style="padding-block:10px">
+  <div class="wrap">
+    <div class="brand"><i>籤</i>督導抽籤小幫手</div>
+    <nav aria-label="頁面">
+      <a href="#board" data-v="board">抽籤結果</a>
+      <a href="#history" data-v="history">歷史紀錄</a>
+      <a href="#setup" data-v="setup" class="edit-only">設定</a>
+    </nav>
+    <button class="tb" id="bigBtn" aria-pressed="false" title="放大字體">大字</button>
+  </div>
+</header>
+
+<main>
+<!-- ======= BOARD ======= -->
+<section id="v-board">
+  <div class="hero band">
+    <div class="wrap">
+      <div>
+        <p class="kicker" id="kicker">聯合督導・每月主辦與督導地點</p>
+        <h1 id="title">民國116年 督導抽籤</h1>
+        <div class="status" id="status"></div>
+        <div class="row noprint" id="sharedBar" hidden style="margin-top:16px"><span>這是分享連結的結果（唯讀）。</span><button class="btn" id="verifyShared" style="border-color:var(--fink);background:transparent;color:inherit">驗證結果</button></div>
+      </div>
+      <div class="panel edit-only" id="drawPanel">
+        <div class="seg" role="radiogroup" aria-label="月份">
+          <label><input type="radio" name="mode" id="md-keep" value="keep" checked>月份沿用已抽好的</label>
+          <label><input type="radio" name="mode" id="md-all" value="all">月份也一起抽</label>
+        </div>
+        <details class="opts">
+          <summary>公平條件與進階選項</summary>
+          <label class="chk"><input type="checkbox" id="o-spread" checked><span>月份平均分散<small>每個主辦單位每一季各主辦 1 個月（只在「月份也一起抽」時生效）</small></span></label>
+          <label class="chk"><input type="checkbox" id="o-consec"><span id="consecLbl">避免連續兩個月都去偏遠組<small>減輕連續長途的交通負擔</small></span></label>
+          <label class="chk"><input type="checkbox" id="o-ref"><span>避免和對照紀錄同一主辦去同一地點<small>例如選擇去年的結果作為對照</small></span></label>
+          <select class="inp" id="ref-sel" aria-label="對照紀錄" style="margin-bottom:8px"></select>
+          <label class="chk"><input type="checkbox" id="o-anim" checked><span>顯示抽籤動畫</span></label>
+          <label style="display:grid;gap:4px;padding:6px 0 14px;font-weight:600">指定抽籤碼（重現結果用，平常請留空）
+            <input class="inp seed" id="seed-in" maxlength="12" autocomplete="off" placeholder="例如 K7Q2XM"></label>
+        </details>
+        <button class="go" id="goBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg><span id="goTxt">一鍵抽籤</span></button>
+        <button class="btn" id="skipBtn" hidden style="justify-self:center;border-color:var(--fink);background:transparent;color:inherit">跳過動畫</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="band">
+    <div class="wrap">
+      <div class="grid" id="grid" aria-live="polite"></div>
+      <div class="bar" id="bar">
+        <button class="btn pri" id="bText">複製文字</button>
+        <button class="btn" id="bImg">產生圖片</button>
+        <button class="btn" id="bCsv">下載 CSV</button>
+        <button class="btn" id="bPrint" hidden>列印 / PDF</button>
+        <button class="btn" id="bShare">分享連結</button>
+        <button class="btn mint edit-only" id="bOfficial">設為正式公布結果</button>
+      </div>
+      <p class="note" id="boardNote"></p>
+    </div>
+  </div>
+
+  <div class="band" style="padding-top:0">
+    <div class="wrap">
+      <h2>年度總覽：各主辦單位負責的地點</h2>
+      <div class="scroll"><table class="ov" id="ov"></table></div>
+    </div>
+  </div>
+</section>
+
+<!-- ======= HISTORY ======= -->
+<section id="v-history" class="band" hidden>
+  <div class="wrap">
+    <h2>歷史紀錄</h2>
+    <p class="note" style="margin:-6px 0 16px">每次抽籤都會留下紀錄。按下「驗證」會用同一組抽籤碼重新計算一次，確認結果沒有被改過。</p>
+    <div class="hl" id="hl"></div>
+  </div>
+</section>
+
+<!-- ======= SETUP ======= -->
+<section id="v-setup" class="band" hidden>
+  <div class="wrap">
+    <h2>設定</h2>
+    <div class="sgrid">
+      <div class="box">
+        <h3>年度與主辦單位</h3>
+        <label>民國年度<input class="inp" id="s-year" type="number" inputmode="numeric" min="100" max="200"></label>
+        <label>主辦單位 1<input class="inp" id="s-h0"></label>
+        <label>主辦單位 2<input class="inp" id="s-h1"></label>
+        <label>主辦單位 3<input class="inp" id="s-h2"></label>
+      </div>
+      <div class="box" id="gbox0"></div>
+      <div class="box" id="gbox1"></div>
+      <div class="box" id="gbox2"></div>
+      <div class="box" id="gbox3"></div>
+    </div>
+    <div class="box" style="margin-top:16px">
+      <h3>已抽好的月份（每個主辦單位需剛好 4 個月）</h3>
+      <div class="mgrid" id="mgrid"></div>
+      <div class="cnt" id="mcnt"></div>
+    </div>
+    <div class="bar">
+      <button class="btn pri" id="sSave">儲存設定</button>
+      <button class="btn" id="sReset">還原預設值</button>
+    </div>
+    <p class="note" id="sNote">組別順序代表遠近：第 1 組是最遠的組，「避免連續兩個月」條件會套用在第 1 組。</p>
+  </div>
+</section>
+</main>
+
+<footer class="band" style="padding-block:18px">
+  <div class="wrap" id="foot">資料儲存在本機瀏覽器。</div>
+</footer>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const lsGet=(k,d)=>{try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch{return d}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+
+const GN=['偏遠組','中等組','稍近組','近近組'];
+const DEF={year:116,hosts:['A','B','C'],
+  groups:GN.map(n=>({name:n,units:[1,2,3].map(i=>n+i)})),
+  // 1月..12月 → 主辦索引（0=A,1=B,2=C）：A(2,5,8,11) B(1,4,7,12) C(3,6,9,10)
+  months:[1,0,2,1,0,2,1,0,2,2,0,1]};
+
+const S={cfg:lsGet('dz.cfg',clone(DEF)),draws:lsGet('dz.draws',[]),official:lsGet('dz.official',null),
+  cur:null,pinned:false,canEdit:true,db:null,dl:null,busy:false,skip:null,setupDirty:false};
+const prefs=lsGet('dz.prefs',{big:false,anim:true});
+
+/* ---------- 亂數與抽籤 ---------- */
+function hash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(const ch of str){const c=ch.codePointAt(0);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);return h1>>>0}
+function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function newSeed(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint32Array(6);crypto.getRandomValues(b);return[...b].map(x=>A[x%A.length]).join('')}
+
+function runDraw(seed,months0,mode,opts,refRows){
+  const r=mulberry(hash('dz1|'+seed));
+  const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const ref={};if(opts.avoidRef&&refRows)refRows.forEach(x=>ref[x.g+'-'+x.u]=x.h);
+  for(let t=0;t<20000;t++){
+    let months;
+    if(mode==='keep')months=months0.slice();
+    else if(opts.spread){months=[];for(let q=0;q<4;q++)months.push(...shuf([0,1,2]))}
+    else months=shuf([0,0,0,0,1,1,1,1,2,2,2,2]);
+    const own=[[],[],[]];let bad=false;
+    for(let g=0;g<4;g++){const p=shuf([0,1,2]);for(let h=0;h<3;h++){if(opts.avoidRef&&ref[g+'-'+p[h]]===h)bad=true;own[h].push({g,u:p[h]})}}
+    if(bad)continue;
+    const rows=new Array(12);
+    for(let h=0;h<3;h++){const ms=[];months.forEach((x,i)=>{if(x===h)ms.push(i)});const o=shuf(own[h]);ms.forEach((mi,k)=>{rows[mi]={m:mi+1,h,g:o[k].g,u:o[k].u}})}
+    if(opts.noConsec&&rows.some((x,i)=>i<11&&x.g===0&&rows[i+1].g===0))continue;
+    return rows;
+  }
+  return null;
+}
+const monthCounts=m=>[0,1,2].map(h=>m.filter(x=>x===h).length);
+
+/* ---------- 資料存取（共享資料庫 / 本機） ---------- */
+const store={
+  async saveCfg(c){S.cfg=c;if(S.db)await S.db.doc('app/config').set(c);else lsSet('dz.cfg',c)},
+  async saveDraw(d){if(S.db)await S.db.collection('draws').doc(d.id).set(d);else{S.draws=[d,...S.draws.filter(x=>x.id!==d.id)].slice(0,200);lsSet('dz.draws',S.draws)}},
+  async delDraw(id){if(S.db)await S.db.collection('draws').doc(id).delete();else{S.draws=S.draws.filter(x=>x.id!==id);lsSet('dz.draws',S.draws)}
+    if(S.official===id)await store.setOfficial(null)},
+  async setOfficial(id){if(S.db)await S.db.doc('app/official').set({id});else{S.official=id;lsSet('dz.official',id)}}
+};
+
+/* ---------- 工具 ---------- */
+const isOff=rec=>!!rec&&(rec.f===true||rec.id===S.official);
+/* 分享連結：把整筆結果壓縮後放進網址 #r= */
+const b64u={enc:u8=>{let s='';u8.forEach(b=>s+=String.fromCharCode(b));return btoa(s).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')},
+  dec:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))}};
+async function pipe(u8,Stream){const r=new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw')));return new Uint8Array(await r.arrayBuffer())}
+async function packRec(rec){
+  const o={v:1,y:rec.year,s:rec.seed,a:rec.at,md:rec.mode,o:[+!!rec.opts.spread,+!!rec.opts.noConsec,+!!rec.opts.avoidRef],h:rec.cfg.hosts,
+    g:rec.cfg.groups.map(g=>[g.name,...g.units]),mo:rec.cfg.months,r:rec.rows.map(x=>[x.h,x.g,x.u]),f:isOff(rec)?1:0};
+  if(rec.opts.avoidRef&&rec.refRows)o.rr=rec.refRows.map(x=>[x.h,x.g,x.u]);
+  const raw=new TextEncoder().encode(JSON.stringify(o));
+  if(typeof CompressionStream==='function'){try{return'z'+b64u.enc(await pipe(raw,CompressionStream))}catch{}}
+  return'j'+b64u.enc(raw);
+}
+async function unpackRec(t){
+  let raw=b64u.dec(t.slice(1));
+  if(t[0]==='z')raw=await pipe(raw,DecompressionStream);
+  const o=JSON.parse(new TextDecoder().decode(raw));
+  const str=x=>String(x??'').slice(0,60);
+  if(o.v!==1||!Array.isArray(o.r)||o.r.length!==12||!Array.isArray(o.g)||o.g.length!==4||!Array.isArray(o.h)||o.h.length!==3)throw new Error('bad');
+  const ok=(n,m)=>Number.isInteger(n)&&n>=0&&n<m;
+  if(!o.r.every(x=>ok(x[0],3)&&ok(x[1],4)&&ok(x[2],3)))throw new Error('bad');
+  return{id:'shared-'+str(o.s),shared:true,f:o.f===1,at:+o.a||0,seed:str(o.s),year:+o.y||0,mode:o.md==='all'?'all':'keep',
+    opts:{spread:!!o.o?.[0],noConsec:!!o.o?.[1],avoidRef:!!o.o?.[2]},refRows:Array.isArray(o.rr)?o.rr.map(x=>({h:x[0],g:x[1],u:x[2]})):null,
+    cfg:{hosts:o.h.map(str),groups:o.g.map(g=>({name:str(g[0]),units:[str(g[1]),str(g[2]),str(g[3])]})),months:Array.isArray(o.mo)?o.mo.map(Number):o.r.map(x=>x[0])},
+    rows:o.r.map((x,i)=>({m:i+1,h:x[0],g:x[1],u:x[2]}))};
+}
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
+const roc=ts=>{const d=new Date(ts),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()-1911}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
+const gName=(rec,g)=>rec.cfg.groups[g].name, uName=(rec,r)=>rec.cfg.groups[r.g].units[r.u], hName=(rec,h)=>rec.cfg.hosts[h];
+const framed=(()=>{try{return window.self!==window.top}catch{return true}})();
+function dialog(html){const d=$('#dlg');$('#dlgBody').innerHTML=html;if(!d.open)d.showModal();return d}
+function ask(msg,ok='確定'){return new Promise(res=>{dialog(`<p style="margin:0;font-weight:600">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="0">取消</button><button class="btn pri" data-a="1">${esc(ok)}</button></div>`);
+  $('#dlgBody').onclick=e=>{const a=e.target.closest('[data-a]');if(a){$('#dlg').close();$('#dlgBody').onclick=null;res(a.dataset.a==='1')}}})}
+$('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')e.target.close()});
+
+/* ---------- 抽籤結果畫面 ---------- */
+function cardHTML(i,rec,cfg){
+  const m=i+1;
+  if(!rec){const h=cfg.months[i];return`<article class="mc wait"><div class="mt"><div class="mn">${m}<small>月</small></div><div class="host">${esc(cfg.hosts[h]??'')}</div></div><span class="tag">組別</span><div class="unit">待抽籤</div></article>`}
+  const r=rec.rows[i];
+  return`<article class="mc g${r.g}" data-i="${i}"><div class="mt"><div class="mn">${m}<small>月</small></div><div class="host">${esc(hName(rec,r.h))}</div></div><span class="tag">${esc(gName(rec,r.g))}</span><div class="unit">${esc(uName(rec,r))}</div></article>`;
+}
+function renderBoard(){
+  const rec=S.cur,cfg=rec?rec.cfg:S.cfg,year=rec?rec.year:S.cfg.year;
+  $('#title').textContent=`民國${year}年 督導抽籤`;
+  $('#grid').innerHTML=Array.from({length:12},(_,i)=>cardHTML(i,rec,cfg)).join('');
+  const st=[];
+  if(!rec)st.push('<span class="pill">尚未抽籤</span>');
+  else{st.push(isOff(rec)?'<span class="pill on">正式公布結果</span>':(rec.shared?'<span class="pill">分享的結果</span>':'<span class="pill">抽籤紀錄・未公布</span>'));
+    st.push(`<span class="pill">抽籤碼 <b class="seed">${esc(rec.seed)}</b></span>`,`<span class="pill">${esc(roc(rec.at))}</span>`)}
+  $('#status').innerHTML=st.join('');
+  $$('#bar .btn').forEach(b=>{if(b.id!=='bShare')b.disabled=!rec});
+  $('#bShare').disabled=!rec;
+  $('#bOfficial').disabled=!rec||isOff(rec);
+  $('#bOfficial').textContent=rec&&isOff(rec)?'已是正式公布結果':'設為正式公布結果';
+  $('#boardNote').textContent=rec?(rec.mode==='all'?'本次月份與地點都由抽籤產生。':'本次月份沿用已抽好的月份，只抽督導地點。')+(rec.opts.noConsec?' 已套用「避免連續兩個月去第 1 組」。':'')+(rec.opts.avoidRef?' 已避開對照紀錄的相同組合。':'')
+    :(S.canEdit?'目前顯示已抽好的月份與主辦單位，按「一鍵抽籤」抽出督導地點。':'尚未公布正式結果。');
+  renderOverview();
+  $('#consecLbl').firstChild.textContent=`避免連續兩個月都去${S.cfg.groups[0].name}`;
+}
+function renderOverview(){
+  const rec=S.cur,cfg=rec?rec.cfg:S.cfg;
+  const head=`<thead><tr><th>主辦單位</th>${cfg.groups.map(g=>`<th>${esc(g.name)}</th>`).join('')}<th>主辦月份</th></tr></thead>`;
+  const body=cfg.hosts.map((h,hi)=>{
+    const mine=rec?rec.rows.filter(r=>r.h===hi):[];
+    const ms=rec?mine.map(r=>r.m):cfg.months.map((x,i)=>x===hi?i+1:0).filter(Boolean);
+    const cells=cfg.groups.map((g,gi)=>{const r=mine.find(x=>x.g===gi);return`<td>${r?`<b>${esc(g.units[r.u])}</b><span class="mm">${r.m}月</span>`:'<span>—</span>'}</td>`}).join('');
+    const tl=Array.from({length:12},(_,i)=>`<i class="${ms.includes(i+1)?'on':''}"></i>`).join('');
+    return`<tr><th>${esc(h)}</th>${cells}<td><span class="mm">${ms.join('、')} 月</span><div class="tl" aria-hidden="true">${tl}</div></td></tr>`}).join('');
+  $('#ov').innerHTML=head+`<tbody>${body}</tbody>`;
+}
+
+/* ---------- 抽籤 ---------- */
+async function doDraw(){
+  if(S.busy)return;
+  const cfg=clone(S.cfg),mode=$('#md-all').checked?'all':'keep';
+  const opts={spread:$('#o-spread').checked,noConsec:$('#o-consec').checked,avoidRef:$('#o-ref').checked};
+  if(mode==='keep'&&monthCounts(cfg.months).some(n=>n!==4)){toast('設定中的月份分配不是每單位 4 個月，請先到「設定」修正');return}
+  let refRows=null,refId=null;
+  if(opts.avoidRef){refId=$('#ref-sel').value;const rd=S.draws.find(d=>d.id===refId);if(!rd){toast('請先選擇一筆對照紀錄');return}refRows=rd.rows.map(r=>({g:r.g,u:r.u,h:r.h}))}
+  const typed=$('#seed-in').value.trim().toUpperCase();
+  const seed=typed||newSeed();
+  const rows=runDraw(seed,cfg.months,mode,opts,refRows);
+  if(!rows){toast('條件太嚴格，找不到符合的結果，請關閉部分公平條件');return}
+  const used=mode==='keep'?cfg.months:rows.map(r=>r.h);
+  const rec={id:'d'+Date.now().toString(36)+seed.toLowerCase(),at:Date.now(),seed,year:cfg.year,mode,opts,refId,refRows,
+    cfg:{hosts:cfg.hosts,groups:cfg.groups,months:mode==='keep'?cfg.months:used},rows};
+  S.busy=true;$('#goBtn').disabled=true;$('#goTxt').textContent='抽籤中…';
+  S.cur=rec;S.pinned=true;
+  if(location.hash!=='#board')history.replaceState(null,'','#board');
+  renderBoard();
+  await animate(rec);
+  S.busy=false;$('#goBtn').disabled=false;$('#goTxt').textContent='再抽一次';
+  try{await store.saveDraw(rec);toast('抽籤完成，已存入歷史紀錄')}catch(e){toast('抽籤完成，但儲存失敗：'+(e?.code||'請稍後再試'))}
+  renderHistory();renderRefSel();
+}
+async function animate(rec){
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(!$('#o-anim').checked||reduce)return;
+  const cards=$$('#grid .mc');const all=[];rec.cfg.groups.forEach((g,gi)=>g.units.forEach(u=>all.push([g.name,u])));
+  const timers=[];let done;const fin=new Promise(r=>done=r);
+  $('#skipBtn').hidden=false;
+  const land=(c,i)=>{const r=rec.rows[i];c.querySelector('.tag').textContent=gName(rec,r.g);c.querySelector('.unit').textContent=uName(rec,r);c.className=`mc g${r.g} land`};
+  cards.forEach((c,i)=>{c.className='mc spin';const iv=setInterval(()=>{const x=all[Math.floor(Math.random()*all.length)];c.querySelector('.tag').textContent=x[0];c.querySelector('.unit').textContent=x[1]},70);timers.push(iv)});
+  let left=cards.length;
+  S.skip=()=>{cards.forEach((c,i)=>{clearInterval(timers[i]);if(c.classList.contains('spin'))land(c,i)});done()};
+  cards.forEach((c,i)=>setTimeout(()=>{if(!c.classList.contains('spin'))return;clearInterval(timers[i]);land(c,i);if(--left===0)done()},600+i*220));
+  await fin;S.skip=null;$('#skipBtn').hidden=true;
+}
+
+/* ---------- 匯出 ---------- */
+function textOf(rec){
+  const L=[`【民國${rec.year}年 聯合督導抽籤結果】`,`抽籤時間：${roc(rec.at)}`,`抽籤碼：${rec.seed}${isOff(rec)?'（正式公布）':''}`,''];
+  rec.rows.forEach(r=>L.push(`${String(r.m).padStart(2,' ')}月｜主辦：${hName(rec,r.h)}｜${gName(rec,r.g)}｜${uName(rec,r)}`));
+  L.push('','▍各主辦單位');
+  rec.cfg.hosts.forEach((h,hi)=>L.push(`${h}：`+rec.rows.filter(r=>r.h===hi).map(r=>`${r.m}月 ${uName(rec,r)}`).join('、')));
+  return L.join('\n');
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch{return false}}
+async function saveFile(name,data){
+  if(S.dl){try{await S.dl.save({filename:name,data});toast('已下載 '+name);return true}catch(e){if(e?.code==='declined')return false;if(e?.code!=='unavailable'&&e?.code!=='not_granted'){toast('下載失敗：'+(e?.code||''));return false}}}
+  if(!framed){const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true}
+  return false;
+}
+function csvOf(rec){const q=s=>`"${String(s).replace(/"/g,'""')}"`;return'\ufeff'+[['月份','主辦單位','組別','受督導單位'],...rec.rows.map(r=>[r.m+'月',hName(rec,r.h),gName(rec,r.g),uName(rec,r)])].map(r=>r.map(q).join(',')).join('\r\n')}
+const fname=(rec,ext)=>`民國${rec.year}年督導抽籤_${rec.seed}.${ext}`;
+
+async function drawImage(rec){
+  try{await Promise.all([document.fonts.load('900 40px "Noto Sans TC"'),document.fonts.load('400 24px "Noto Sans TC"'),document.fonts.load('700 30px "Space Grotesk"')])}catch{}
+  const W=1200,P=64,RH=68,F='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+  const H=250+60+RH*12+70+rec.cfg.hosts.length*58+90;
+  const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const x=c.getContext('2d');x.scale(2,2);
+  const rr=(X,Y,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(X,Y,w,h,r);else x.rect(X,Y,w,h)};
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  x.fillStyle='#b8f5d0';x.fillRect(0,0,W,220);x.fillStyle='#0b0b0b';x.fillRect(0,218,W,4);
+  x.fillStyle='#0b0b0b';x.textBaseline='alphabetic';
+  x.font=`600 24px ${F}`;x.fillText('聯合督導・每月主辦與督導地點',P,70);
+  x.font=`900 56px ${F}`;x.fillText(`民國${rec.year}年 督導抽籤結果`,P,138);
+  x.font=`500 22px ${F}`;x.fillText(`抽籤時間 ${roc(rec.at)}　｜　抽籤碼 ${rec.seed}${isOff(rec)?'　｜　正式公布':''}`,P,186);
+  const cols=[P,P+150,P+390,P+620];let y=286;
+  x.font=`600 20px ${F}`;x.fillStyle='#5c5c5c';['月份','主辦單位','組別','受督導單位'].forEach((t,i)=>x.fillText(t,cols[i],y));
+  y+=18;
+  rec.rows.forEach((r,i)=>{
+    const top=y+i*RH;if(i%2===0){x.fillStyle='#f4f4f4';x.fillRect(P-16,top,W-2*P+32,RH)}
+    const mid=top+RH/2+9;x.fillStyle='#0b0b0b';
+    x.font=`700 30px "Space Grotesk",${F}`;x.fillText(String(r.m),cols[0],mid+2);const mw=x.measureText(String(r.m)).width;x.font=`500 18px ${F}`;x.fillText('月',cols[0]+mw+4,mid);
+    x.font=`700 22px ${F}`;const hn=hName(rec,r.h),hw=Math.min(x.measureText(hn).width+24,220);rr(cols[1],top+15,hw,RH-30,8);x.fill();x.fillStyle='#fff';x.fillText(hn,cols[1]+12,mid-1,hw-24);
+    const gn=gName(rec,r.g);x.font=`600 20px ${F}`;const gw=x.measureText(gn).width+28;rr(cols[2],top+16,gw,RH-32,99);
+    x.lineWidth=2;x.setLineDash(r.g===3?[6,4]:[]);
+    if(r.g===0){x.fillStyle='#0b0b0b';x.fill();x.fillStyle='#fff'}else if(r.g===2){x.fillStyle='#b8f5d0';x.fill();x.fillStyle='#0b0b0b'}else{x.strokeStyle='#0b0b0b';x.stroke();x.fillStyle='#0b0b0b'}
+    x.setLineDash([]);x.fillText(gn,cols[2]+14,mid-1);
+    x.fillStyle='#0b0b0b';x.font=`900 28px ${F}`;x.fillText(uName(rec,r),cols[3],mid+1,W-P-cols[3]);
+  });
+  y+=RH*12+60;
+  x.font=`900 26px ${F}`;x.fillText('各主辦單位',P,y);y+=14;
+  rec.cfg.hosts.forEach((h,hi)=>{y+=50;const items=rec.rows.filter(r=>r.h===hi).map(r=>`${r.m}月 ${uName(rec,r)}`).join('　');
+    x.font=`700 22px ${F}`;x.fillStyle='#0b0b0b';x.fillText(h,P,y,160);
+    let fs=22;x.font=`400 ${fs}px ${F}`;while(x.measureText(items).width>W-2*P-180&&fs>14){fs--;x.font=`400 ${fs}px ${F}`}x.fillText(items,P+180,y)});
+  x.fillStyle='#8a8a8a';x.font=`400 16px ${F}`;x.fillText('督導抽籤小幫手產生・可用抽籤碼驗證結果',P,H-36);
+  return c;
+}
+
+/* ---------- 歷史 ---------- */
+function showVerify(d){const ok=verify(d);dialog(`<h3>${ok?'✓ 驗證通過':'✗ 驗證不一致'}</h3><p style="margin:0">${ok?`用抽籤碼 <b class="seed">${esc(d.seed)}</b> 重新計算，得到完全相同的 12 個月結果，確認結果沒有被修改。`:'重新計算的結果和這份結果不同，內容可能被修改過。'}</p><div class="row" style="justify-content:flex-end"><button class="btn pri" onclick="this.closest('dialog').close()">關閉</button></div>`)}
+function verify(rec){const rows=runDraw(rec.seed,rec.cfg.months,rec.mode,rec.opts,rec.refRows);return!!rows&&JSON.stringify(rows)===JSON.stringify(rec.rows.map(r=>({m:r.m,h:r.h,g:r.g,u:r.u})))}
+function renderHistory(){
+  const L=S.draws;
+  if(!L.length){$('#hl').innerHTML='<div class="empty">還沒有抽籤紀錄。到「抽籤結果」按下一鍵抽籤，就會出現在這裡。</div>';return}
+  $('#hl').innerHTML=L.map(d=>`<div class="hi${S.cur&&S.cur.id===d.id?' cur':''}"><div><div class="meta"><b>民國${esc(d.year)}年</b>${d.id===S.official?'<span class="badge">正式公布</span>':''}<span class="seed">#${esc(d.seed)}</span></div>
+    <div class="note" style="margin:4px 0 0">${esc(roc(d.at))}・${d.mode==='all'?'月份＋地點':'只抽地點'}・1月 ${esc(uName(d,d.rows[0]))}、2月 ${esc(uName(d,d.rows[1]))}…</div></div>
+    <div class="acts"><button class="btn" data-act="open" data-id="${esc(d.id)}">查看</button><button class="btn" data-act="verify" data-id="${esc(d.id)}">驗證</button>
+    <button class="btn edit-only" data-act="official" data-id="${esc(d.id)}" ${d.id===S.official?'disabled':''}>公布</button><button class="btn edit-only" data-act="del" data-id="${esc(d.id)}" aria-label="刪除">刪除</button></div></div>`).join('');
+}
+function renderRefSel(){
+  const sel=$('#ref-sel'),v=sel.value;
+  sel.innerHTML=S.draws.length?S.draws.map(d=>`<option value="${esc(d.id)}">民國${esc(d.year)}年・${esc(roc(d.at))}・#${esc(d.seed)}${d.id===S.official?'（正式）':''}</option>`).join(''):'<option value="">（沒有可對照的紀錄）</option>';
+  if(S.draws.some(d=>d.id===v))sel.value=v;
+}
+$('#hl').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-act]');if(!b)return;const d=S.draws.find(x=>x.id===b.dataset.id);if(!d)return;
+  const a=b.dataset.act;
+  if(a==='open'){S.cur=d;S.pinned=true;location.hash='#draw-'+d.id}
+  if(a==='verify')showVerify(d);
+  if(a==='official'){try{await store.setOfficial(d.id);toast('已設為正式公布結果');renderAll()}catch(e){toast('公布失敗：'+(e?.code||''))}}
+  if(a==='del'){if(await ask(`確定刪除 #${d.seed} 這筆紀錄？刪除後無法復原。`,'刪除')){try{await store.delDraw(d.id);if(S.cur?.id===d.id){S.cur=null;S.pinned=false}toast('已刪除');renderAll()}catch(e){toast('刪除失敗：'+(e?.code||''))}}}
+});
+
+/* ---------- 設定 ---------- */
+function buildSetup(){
+  for(let g=0;g<4;g++)$('#gbox'+g).innerHTML=`<h3>第 ${g+1} 組${g===0?'（最遠）':g===3?'（最近）':''}</h3><label>組別名稱<input class="inp" id="s-g${g}"></label>`+[0,1,2].map(u=>`<label>單位 ${u+1}<input class="inp" id="s-g${g}u${u}"></label>`).join('');
+  $('#mgrid').innerHTML=Array.from({length:12},(_,i)=>`<label>${i+1} 月<select class="inp" id="s-m${i}">${[0,1,2].map(h=>`<option value="${h}"></option>`).join('')}</select></label>`).join('');
+}
+function fillSetup(){
+  const c=S.cfg;$('#s-year').value=c.year;c.hosts.forEach((h,i)=>$('#s-h'+i).value=h);
+  c.groups.forEach((g,gi)=>{$('#s-g'+gi).value=g.name;g.units.forEach((u,ui)=>$(`#s-g${gi}u${ui}`).value=u)});
+  c.months.forEach((h,i)=>$('#s-m'+i).value=String(h));syncMonthOpts();
+}
+function readSetup(){
+  const t=id=>$(id).value.trim();
+  return{year:parseInt($('#s-year').value,10)||DEF.year,hosts:[0,1,2].map(i=>t('#s-h'+i)||DEF.hosts[i]),
+    groups:[0,1,2,3].map(g=>({name:t('#s-g'+g)||GN[g],units:[0,1,2].map(u=>t(`#s-g${g}u${u}`)||(GN[g]+(u+1)))})),
+    months:Array.from({length:12},(_,i)=>+$('#s-m'+i).value)};
+}
+function syncMonthOpts(){
+  const hosts=[0,1,2].map(i=>$('#s-h'+i).value.trim()||DEF.hosts[i]);
+  $$('#mgrid select').forEach(s=>[...s.options].forEach((o,i)=>o.textContent=hosts[i]));
+  const n=monthCounts(Array.from({length:12},(_,i)=>+$('#s-m'+i).value));
+  $('#mcnt').innerHTML=hosts.map((h,i)=>`<span class="${n[i]===4?'ok':'bad'}">${esc(h)}：${n[i]} 個月</span>`).join('');
+}
+$('#v-setup').addEventListener('input',()=>{S.setupDirty=true;syncMonthOpts()});
+$('#v-setup').addEventListener('change',syncMonthOpts);
+$('#sSave').onclick=async()=>{
+  const c=readSetup();if(monthCounts(c.months).some(n=>n!==4)){toast('每個主辦單位需要剛好 4 個月');return}
+  if(new Set(c.groups.flatMap(g=>g.units)).size<12&&!(await ask('有重複的受督導單位名稱，仍要儲存嗎？','仍要儲存')))return;
+  try{await store.saveCfg(c);S.setupDirty=false;toast('設定已儲存');renderAll()}catch(e){toast('儲存失敗：'+(e?.code||''))}
+};
+$('#sReset').onclick=async()=>{if(await ask('把設定頁的欄位還原成預設值？（按「儲存設定」後才會生效）','還原')){const keep=S.cfg;S.cfg=clone(DEF);fillSetup();S.cfg=keep;S.setupDirty=true}};
+
+/* ---------- 路由 ---------- */
+async function route(){
+  let h=location.hash.slice(1)||'board';
+  if(h.startsWith('r=')){
+    try{S.cur=await unpackRec(h.slice(2));S.shared=true;S.pinned=true}catch{S.shared=false;toast('這個分享連結無法讀取，可能不完整')}
+    h='board';
+  }else if(S.shared){S.shared=false;S.pinned=false;S.cur=null;pickDefault()}
+  if(h.startsWith('draw-')){const d=S.draws.find(x=>x.id===h.slice(5));if(d){S.cur=d;S.pinned=true}h='board'}
+  if(h==='setup'&&!S.canEdit)h='board';
+  if(!['board','history','setup'].includes(h))h='board';
+  ['board','history','setup'].forEach(v=>$('#v-'+v).hidden=v!==h);
+  $$('nav a').forEach(a=>{if(a.dataset.v===h)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  renderAll();
+}
+function pickDefault(){if(S.pinned)return;S.cur=S.draws.find(d=>d.id===S.official)||null}
+function renderAll(){
+  if(S.cur&&!S.draws.some(d=>d.id===S.cur.id)&&S.cur.at<Date.now()-5000&&S.db){/* 已被刪除 */}
+  document.body.classList.toggle('ro',!S.canEdit||!!S.shared);
+  $('#sharedBar').hidden=!S.shared;
+  renderBoard();renderHistory();renderRefSel();
+  if(!S.setupDirty)fillSetup();
+  $('#bPrint').hidden=framed;
+  $('#foot').textContent=S.shared?'這是唯讀的分享結果，內容完整寫在連結裡。':S.db?(S.canEdit?'資料儲存在共享資料庫：你公布的正式結果，打開這個連結的人都看得到。':'查看模式：這裡顯示主辦者公布的正式結果與歷史紀錄。'):'資料儲存在這台裝置的瀏覽器裡。';
+}
+addEventListener('hashchange',route);
+
+/* ---------- 事件 ---------- */
+$('#goBtn').onclick=doDraw;
+$('#verifyShared').onclick=()=>showVerify(S.cur);
+$('#skipBtn').onclick=()=>S.skip&&S.skip();
+$('#bText').onclick=async()=>{const t=textOf(S.cur);if(await copyText(t))toast('已複製文字，可以直接貼到 LINE');else{dialog(`<h3>結果文字</h3><textarea readonly id="tx"></textarea><p class="note" style="margin:0">自動複製失敗，請全選後複製。</p><div class="row" style="justify-content:flex-end"><button class="btn pri" onclick="this.closest('dialog').close()">關閉</button></div>`);$('#tx').value=t;$('#tx').select()}};
+$('#bCsv').onclick=async()=>{const ok=await saveFile(fname(S.cur,'csv'),new Blob([csvOf(S.cur)],{type:'text/csv'}));if(!ok&&!S.dl&&framed)toast('這個環境無法下載，請改用「複製文字」')};
+$('#bPrint').onclick=()=>{try{window.print()}catch{}};
+$('#bImg').onclick=async()=>{
+  const rec=S.cur;toast('正在產生圖片…');const c=await drawImage(rec);const url=c.toDataURL('image/png');
+  dialog(`<h3>結果圖片</h3><img src="${url}" alt="民國${esc(rec.year)}年督導抽籤結果圖片"><p class="note" style="margin:0">手機可以長按圖片儲存或分享；電腦可以按右鍵另存。</p>
+    <div class="row" style="justify-content:flex-end"><button class="btn" id="imgCopy">複製圖片</button><button class="btn pri" id="imgSave">下載 PNG</button><button class="btn" onclick="this.closest('dialog').close()">關閉</button></div>`);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png'));
+  $('#imgSave').hidden=!S.dl&&framed;
+  $('#imgSave').onclick=()=>saveFile(fname(rec,'png'),blob);
+  $('#imgCopy').onclick=async()=>{try{await navigator.clipboard.write([new ClipboardItem({'image/png':blob})]);toast('已複製圖片')}catch{toast('這個瀏覽器無法複製圖片，請長按或右鍵儲存')}};
+};
+$('#bShare').onclick=async()=>{
+  const rec=S.cur,tag='#draw-'+rec.id;
+  if(!framed){
+    const u=location.href.split('#')[0]+'#r='+(await packRec(rec));
+    dialog(`<h3>分享結果連結</h3><p style="margin:0">把這個連結傳給大家（LINE、Email 都可以），對方點開就能看到這次的結果，<b>不用登入</b>，也能自己驗證和下載圖片。</p>
+      <textarea readonly id="lnk" style="min-height:110px;font-size:13px;word-break:break-all"></textarea>
+      <div class="row" style="justify-content:flex-end"><button class="btn" id="lnkOpen">開啟預覽</button><button class="btn pri" id="lnkCopy">複製連結</button><button class="btn" onclick="this.closest('dialog').close()">關閉</button></div>`);
+    $('#lnk').value=u;
+    $('#lnkCopy').onclick=async()=>{if(await copyText(u))toast('已複製分享連結');else{$('#lnk').select();toast('請手動全選複製')}};
+    $('#lnkOpen').onclick=()=>{$('#dlg').close();location.href=u};
+    return}
+  dialog(`<h3>分享給大家</h3><p style="margin:0">${S.db?'按下「設為正式公布結果」後，用 claude.ai 頁面上方的「Share」複製這個頁面的連結傳給大家，對方打開就會看到正式結果。':'請用 claude.ai 頁面上方的「Share」複製連結。'}</p>
+    <p style="margin:0">如果要直接打開<b>這一筆</b>紀錄，在連結最後面加上：</p><div class="row"><input class="inp seed" readonly id="tagIn"><button class="btn" id="tagCopy">複製</button></div>
+    <div class="row" style="justify-content:flex-end"><button class="btn pri" onclick="this.closest('dialog').close()">關閉</button></div>`);
+  $('#tagIn').value=tag;$('#tagCopy').onclick=async()=>toast(await copyText(tag)?'已複製':'請手動選取複製');
+};
+$('#bOfficial').onclick=async()=>{const rec=S.cur;if(!rec)return;if(!(await ask(`把 #${rec.seed} 設為民國${rec.year}年的正式公布結果？大家打開連結時會看到這一筆。`,'公布')))return;
+  try{if(!S.draws.some(d=>d.id===rec.id))await store.saveDraw(rec);await store.setOfficial(rec.id);if(!S.db)S.official=rec.id;toast('已公布為正式結果');renderAll()}catch(e){toast('公布失敗：'+(e?.code||''))}};
+const syncMode=()=>{$('#o-spread').disabled=!$('#md-all').checked};
+$$('input[name=mode]').forEach(r=>r.addEventListener('change',syncMode));
+$('#o-ref').addEventListener('change',()=>{$('#ref-sel').disabled=!$('#o-ref').checked});
+$('#o-anim').checked=prefs.anim!==false;
+$('#o-anim').addEventListener('change',()=>{prefs.anim=$('#o-anim').checked;lsSet('dz.prefs',prefs)});
+const setBig=v=>{document.documentElement.classList.toggle('big',v);$('#bigBtn').setAttribute('aria-pressed',String(v))};
+setBig(!!prefs.big);
+$('#bigBtn').onclick=()=>{prefs.big=!prefs.big;setBig(prefs.big);lsSet('dz.prefs',prefs)};
+
+/* ---------- 啟動 ---------- */
+buildSetup();syncMode();$('#ref-sel').disabled=true;
+pickDefault();route();
+
+(async()=>{
+  const C=window.claude;if(!C?.use)return;
+  C.use('downloads').then(d=>{S.dl=d||null}).catch(()=>{});
+  let db=null;try{db=await C.use('db')}catch{}
+  if(!db)return;
+  S.db=db;S.draws=[];S.official=null;S.cfg=clone(DEF);
+  try{const u=await C.use('user');if(u){const ce=await u.canEdit();if(ce===false)S.canEdit=false}}catch{}
+  const t=setTimeout(()=>toast('共享資料暫時連不上，畫面可能不是最新'),10000);
+  db.doc('app/config').onSnapshot(s=>{if(s.exists){const v=s.data();if(v&&Array.isArray(v.groups)&&Array.isArray(v.months))S.cfg=clone(v)}renderAll()},()=>{});
+  db.doc('app/official').onSnapshot(s=>{S.official=s.exists?(s.data()?.id||null):null;pickDefault();renderAll()},()=>{});
+  db.collection('draws').orderBy('at','desc').limit(200).onSnapshot(s=>{
+    if(!s.metadata.fromCache)clearTimeout(t);
+    S.draws=s.docs.map(d=>d.data()).filter(d=>d&&Array.isArray(d.rows));
+    const h=location.hash.slice(1);if(h.startsWith('draw-')){const d=S.draws.find(x=>x.id===h.slice(5));if(d){S.cur=d;S.pinned=true}}
+    pickDefault();renderAll()},e=>{clearTimeout(t);toast('無法讀取共享資料')});
+  renderAll();
+})();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
