@@ -105,7 +105,7 @@ details.opts summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
 .ov thead th{font-size:.9rem;color:var(--mute);font-weight:600}
 .ov tbody th{font-weight:900;font-size:1.1rem;white-space:nowrap}
 .ov td b{display:block;font-size:1.05rem}
-.ov td span{color:var(--mute);font-size:.9rem}
+.ov td span{color:var(--mute);font-size:.9rem;display:block}.ov td b+span{margin-bottom:6px}
 .ov .mm{font-family:"Space Grotesk";font-weight:700}
 .tl{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin-top:6px}
 .tl i{height:12px;border-radius:3px;background:var(--soft)}
@@ -115,6 +115,8 @@ details.opts summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
 .sgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
 .box{border:2px solid var(--line);border-radius:16px;padding:16px;display:grid;gap:10px;align-content:start;background:var(--card)}
 .box label{font-size:.9rem;font-weight:600;color:var(--mute);display:grid;gap:4px}
+#hbox{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}#hbox h3{grid-column:1/-1}
+.sgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
 .mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px}
 .cnt{display:flex;gap:8px;flex-wrap:wrap}
 .cnt span{border-radius:999px;padding:3px 12px;font-weight:600;font-size:.9rem;background:var(--soft)}
@@ -227,7 +229,7 @@ footer{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line)}
   <div class="wrap">
     <h2>設定</h2>
     <div class="sgrid">
-      <div class="box">
+      <div class="box" id="hbox">
         <h3>年度與主辦單位</h3>
         <label>民國年度<input class="inp" id="s-year" type="number" inputmode="numeric" min="100" max="200"></label>
         <label>主辦單位 1<input class="inp" id="s-h0"></label>
@@ -239,6 +241,7 @@ footer{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line)}
       <div class="box" id="gbox2"></div>
       <div class="box" id="gbox3"></div>
     </div>
+    <div class="cnt" id="ucnt" style="margin-top:12px"></div>
     <div class="box" style="margin-top:16px">
       <h3>已抽好的月份（每個主辦單位需剛好 4 個月）</h3>
       <div class="mgrid" id="mgrid"></div>
@@ -248,7 +251,7 @@ footer{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line)}
       <button class="btn pri" id="sSave">儲存設定</button>
       <button class="btn" id="sReset">還原預設值</button>
     </div>
-    <p class="note" id="sNote">組別順序代表遠近：第 1 組是最遠的組，「避免連續兩個月」條件會套用在第 1 組。</p>
+    <p class="note" id="sNote">組別順序代表遠近：第 1 組是最遠的組，「避免連續兩個月」條件會套用在第 1 組。各組單位數可以不同，抽籤時會盡量平均：同一組的單位，每個主辦單位分到的數量最多差 1 個，而且每個主辦單位剛好 4 個地點。</p>
   </div>
 </section>
 </main>
@@ -271,12 +274,13 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 const GN=['偏遠組','中等組','稍近組','近近組'];
 const DEF={year:116,hosts:['A','B','C'],
-  groups:GN.map(n=>({name:n,units:[1,2,3].map(i=>n+i)})),
+  groups:GN.map((n,g)=>({name:n,units:Array.from({length:[3,3,4,2][g]},(_,i)=>n+(i+1))})),
   // 1月..12月 → 主辦索引（0=A,1=B,2=C）：A(2,5,8,11) B(1,4,7,12) C(3,6,9,10)
   months:[1,0,2,1,0,2,1,0,2,2,0,1]};
 
 const S={cfg:lsGet('dz.cfg',clone(DEF)),draws:lsGet('dz.draws',[]),official:lsGet('dz.official',null),
   cur:null,pinned:false,canEdit:true,db:null,dl:null,busy:false,skip:null,setupDirty:false};
+{const c=S.cfg;if(c&&Array.isArray(c.groups)&&c.groups.every((g,gi)=>g.name===GN[gi]&&g.units.length===3&&g.units.every((u,ui)=>u===GN[gi]+(ui+1))))S.cfg.groups=clone(DEF.groups)}
 const prefs=lsGet('dz.prefs',{big:false,anim:true});
 
 /* ---------- 亂數與抽籤 ---------- */
@@ -285,8 +289,9 @@ function hash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(const ch of str){const c=
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function newSeed(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint32Array(6);crypto.getRandomValues(b);return[...b].map(x=>A[x%A.length]).join('')}
 
-function runDraw(seed,months0,mode,opts,refRows){
-  const r=mulberry(hash('dz1|'+seed));
+function runDraw(seed,months0,mode,opts,refRows,sizes,alg){
+  const v2=alg===2;
+  const r=mulberry(hash((v2?'dz2|':'dz1|')+seed));
   const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
   const ref={};if(opts.avoidRef&&refRows)refRows.forEach(x=>ref[x.g+'-'+x.u]=x.h);
   for(let t=0;t<20000;t++){
@@ -295,7 +300,13 @@ function runDraw(seed,months0,mode,opts,refRows){
     else if(opts.spread){months=[];for(let q=0;q<4;q++)months.push(...shuf([0,1,2]))}
     else months=shuf([0,0,0,0,1,1,1,1,2,2,2,2]);
     const own=[[],[],[]];let bad=false;
-    for(let g=0;g<4;g++){const p=shuf([0,1,2]);for(let h=0;h<3;h++){if(opts.avoidRef&&ref[g+'-'+p[h]]===h)bad=true;own[h].push({g,u:p[h]})}}
+    if(!v2){for(let g=0;g<4;g++){const p=shuf([0,1,2]);for(let h=0;h<3;h++){if(opts.avoidRef&&ref[g+'-'+p[h]]===h)bad=true;own[h].push({g,u:p[h]})}}}
+    else{
+      // 每組的單位平均分給三個主辦：每人 floor(n/3) 個，多出來的隨機給不同的人；每人總數必須剛好 4 個
+      sizes.forEach((n,g)=>{const us=shuf([...Array(n).keys()]),cnt=[0,1,2].map(()=>Math.floor(n/3));shuf([0,1,2]).slice(0,n%3).forEach(h=>cnt[h]++);
+        let k=0;for(let h=0;h<3;h++)for(let j=0;j<cnt[h];j++){const u=us[k++];if(opts.avoidRef&&ref[g+'-'+u]===h)bad=true;own[h].push({g,u})}});
+      if(own.some(o=>o.length!==4))bad=true;
+    }
     if(bad)continue;
     const rows=new Array(12);
     for(let h=0;h<3;h++){const ms=[];months.forEach((x,i)=>{if(x===h)ms.push(i)});const o=shuf(own[h]);ms.forEach((mi,k)=>{rows[mi]={m:mi+1,h,g:o[k].g,u:o[k].u}})}
@@ -323,7 +334,7 @@ const b64u={enc:u8=>{let s='';u8.forEach(b=>s+=String.fromCharCode(b));return bt
 async function pipe(u8,Stream){const r=new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw')));return new Uint8Array(await r.arrayBuffer())}
 async function packRec(rec){
   const o={v:1,y:rec.year,s:rec.seed,a:rec.at,md:rec.mode,o:[+!!rec.opts.spread,+!!rec.opts.noConsec,+!!rec.opts.avoidRef],h:rec.cfg.hosts,
-    g:rec.cfg.groups.map(g=>[g.name,...g.units]),mo:rec.cfg.months,r:rec.rows.map(x=>[x.h,x.g,x.u]),f:isOff(rec)?1:0};
+    g:rec.cfg.groups.map(g=>[g.name,...g.units]),mo:rec.cfg.months,r:rec.rows.map(x=>[x.h,x.g,x.u]),f:isOff(rec)?1:0,al:rec.alg===2?2:1};
   if(rec.opts.avoidRef&&rec.refRows)o.rr=rec.refRows.map(x=>[x.h,x.g,x.u]);
   const raw=new TextEncoder().encode(JSON.stringify(o));
   if(typeof CompressionStream==='function'){try{return'z'+b64u.enc(await pipe(raw,CompressionStream))}catch{}}
@@ -336,10 +347,11 @@ async function unpackRec(t){
   const str=x=>String(x??'').slice(0,60);
   if(o.v!==1||!Array.isArray(o.r)||o.r.length!==12||!Array.isArray(o.g)||o.g.length!==4||!Array.isArray(o.h)||o.h.length!==3)throw new Error('bad');
   const ok=(n,m)=>Number.isInteger(n)&&n>=0&&n<m;
-  if(!o.r.every(x=>ok(x[0],3)&&ok(x[1],4)&&ok(x[2],3)))throw new Error('bad');
-  return{id:'shared-'+str(o.s),shared:true,f:o.f===1,at:+o.a||0,seed:str(o.s),year:+o.y||0,mode:o.md==='all'?'all':'keep',
+  if(!o.g.every(g=>Array.isArray(g)&&g.length>=2&&g.length<=13))throw new Error('bad');
+  if(!o.r.every(x=>ok(x[0],3)&&ok(x[1],4)&&ok(x[2],o.g[x[1]].length-1)))throw new Error('bad');
+  return{id:'shared-'+str(o.s),shared:true,alg:o.al===2?2:1,f:o.f===1,at:+o.a||0,seed:str(o.s),year:+o.y||0,mode:o.md==='all'?'all':'keep',
     opts:{spread:!!o.o?.[0],noConsec:!!o.o?.[1],avoidRef:!!o.o?.[2]},refRows:Array.isArray(o.rr)?o.rr.map(x=>({h:x[0],g:x[1],u:x[2]})):null,
-    cfg:{hosts:o.h.map(str),groups:o.g.map(g=>({name:str(g[0]),units:[str(g[1]),str(g[2]),str(g[3])]})),months:Array.isArray(o.mo)?o.mo.map(Number):o.r.map(x=>x[0])},
+    cfg:{hosts:o.h.map(str),groups:o.g.map(g=>({name:str(g[0]),units:g.slice(1).map(str)})),months:Array.isArray(o.mo)?o.mo.map(Number):o.r.map(x=>x[0])},
     rows:o.r.map((x,i)=>({m:i+1,h:x[0],g:x[1],u:x[2]}))};
 }
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
@@ -382,7 +394,7 @@ function renderOverview(){
   const body=cfg.hosts.map((h,hi)=>{
     const mine=rec?rec.rows.filter(r=>r.h===hi):[];
     const ms=rec?mine.map(r=>r.m):cfg.months.map((x,i)=>x===hi?i+1:0).filter(Boolean);
-    const cells=cfg.groups.map((g,gi)=>{const r=mine.find(x=>x.g===gi);return`<td>${r?`<b>${esc(g.units[r.u])}</b><span class="mm">${r.m}月</span>`:'<span>—</span>'}</td>`}).join('');
+    const cells=cfg.groups.map((g,gi)=>{const rs=mine.filter(x=>x.g===gi);return`<td>${rs.length?rs.map(r=>`<b>${esc(g.units[r.u])}</b><span class="mm">${r.m}月</span>`).join(''):'<span>—</span>'}</td>`}).join('');
     const tl=Array.from({length:12},(_,i)=>`<i class="${ms.includes(i+1)?'on':''}"></i>`).join('');
     return`<tr><th>${esc(h)}</th>${cells}<td><span class="mm">${ms.join('、')} 月</span><div class="tl" aria-hidden="true">${tl}</div></td></tr>`}).join('');
   $('#ov').innerHTML=head+`<tbody>${body}</tbody>`;
@@ -393,15 +405,16 @@ async function doDraw(){
   if(S.busy)return;
   const cfg=clone(S.cfg),mode=$('#md-all').checked?'all':'keep';
   const opts={spread:$('#o-spread').checked,noConsec:$('#o-consec').checked,avoidRef:$('#o-ref').checked};
+  if(cfg.groups.reduce((a,g)=>a+g.units.length,0)!==12){toast('受督導單位總數不是 12 個，請先到「設定」修正');return}
   if(mode==='keep'&&monthCounts(cfg.months).some(n=>n!==4)){toast('設定中的月份分配不是每單位 4 個月，請先到「設定」修正');return}
   let refRows=null,refId=null;
   if(opts.avoidRef){refId=$('#ref-sel').value;const rd=S.draws.find(d=>d.id===refId);if(!rd){toast('請先選擇一筆對照紀錄');return}refRows=rd.rows.map(r=>({g:r.g,u:r.u,h:r.h}))}
   const typed=$('#seed-in').value.trim().toUpperCase();
   const seed=typed||newSeed();
-  const rows=runDraw(seed,cfg.months,mode,opts,refRows);
+  const rows=runDraw(seed,cfg.months,mode,opts,refRows,cfg.groups.map(g=>g.units.length),2);
   if(!rows){toast('條件太嚴格，找不到符合的結果，請關閉部分公平條件');return}
   const used=mode==='keep'?cfg.months:rows.map(r=>r.h);
-  const rec={id:'d'+Date.now().toString(36)+seed.toLowerCase(),at:Date.now(),seed,year:cfg.year,mode,opts,refId,refRows,
+  const rec={id:'d'+Date.now().toString(36)+seed.toLowerCase(),alg:2,at:Date.now(),seed,year:cfg.year,mode,opts,refId,refRows,
     cfg:{hosts:cfg.hosts,groups:cfg.groups,months:mode==='keep'?cfg.months:used},rows};
   S.busy=true;$('#goBtn').disabled=true;$('#goTxt').textContent='抽籤中…';
   S.cur=rec;S.pinned=true;
@@ -480,7 +493,7 @@ async function drawImage(rec){
 
 /* ---------- 歷史 ---------- */
 function showVerify(d){const ok=verify(d);dialog(`<h3>${ok?'✓ 驗證通過':'✗ 驗證不一致'}</h3><p style="margin:0">${ok?`用抽籤碼 <b class="seed">${esc(d.seed)}</b> 重新計算，得到完全相同的 12 個月結果，確認結果沒有被修改。`:'重新計算的結果和這份結果不同，內容可能被修改過。'}</p><div class="row" style="justify-content:flex-end"><button class="btn pri" onclick="this.closest('dialog').close()">關閉</button></div>`)}
-function verify(rec){const rows=runDraw(rec.seed,rec.cfg.months,rec.mode,rec.opts,rec.refRows);return!!rows&&JSON.stringify(rows)===JSON.stringify(rec.rows.map(r=>({m:r.m,h:r.h,g:r.g,u:r.u})))}
+function verify(rec){const rows=runDraw(rec.seed,rec.cfg.months,rec.mode,rec.opts,rec.refRows,rec.cfg.groups.map(g=>g.units.length),rec.alg);return!!rows&&JSON.stringify(rows)===JSON.stringify(rec.rows.map(r=>({m:r.m,h:r.h,g:r.g,u:r.u})))}
 function renderHistory(){
   const L=S.draws;
   if(!L.length){$('#hl').innerHTML='<div class="empty">還沒有抽籤紀錄。到「抽籤結果」按下一鍵抽籤，就會出現在這裡。</div>';return}
@@ -504,31 +517,41 @@ $('#hl').addEventListener('click',async e=>{
 });
 
 /* ---------- 設定 ---------- */
+function unitInputs(g,n){
+  const box=$('#s-gu'+g),old=$$(`#s-gu${g} input`).map(i=>i.value);
+  box.innerHTML=Array.from({length:n},(_,u)=>`<label>單位 ${u+1}<input class="inp" id="s-g${g}u${u}"></label>`).join('');
+  old.slice(0,n).forEach((v,u)=>$(`#s-g${g}u${u}`).value=v);
+}
 function buildSetup(){
-  for(let g=0;g<4;g++)$('#gbox'+g).innerHTML=`<h3>第 ${g+1} 組${g===0?'（最遠）':g===3?'（最近）':''}</h3><label>組別名稱<input class="inp" id="s-g${g}"></label>`+[0,1,2].map(u=>`<label>單位 ${u+1}<input class="inp" id="s-g${g}u${u}"></label>`).join('');
+  for(let g=0;g<4;g++){$('#gbox'+g).innerHTML=`<h3>第 ${g+1} 組${g===0?'（最遠）':g===3?'（最近）':''}</h3><label>組別名稱<input class="inp" id="s-g${g}"></label>
+    <label>單位數<select class="inp" id="s-gn${g}">${Array.from({length:9},(_,i)=>`<option value="${i+1}">${i+1} 個</option>`).join('')}</select></label><div id="s-gu${g}" style="display:grid;gap:10px"></div>`;
+    $('#s-gn'+g).addEventListener('change',e=>{unitInputs(g,+e.target.value);syncMonthOpts()})}
   $('#mgrid').innerHTML=Array.from({length:12},(_,i)=>`<label>${i+1} 月<select class="inp" id="s-m${i}">${[0,1,2].map(h=>`<option value="${h}"></option>`).join('')}</select></label>`).join('');
 }
 function fillSetup(){
   const c=S.cfg;$('#s-year').value=c.year;c.hosts.forEach((h,i)=>$('#s-h'+i).value=h);
-  c.groups.forEach((g,gi)=>{$('#s-g'+gi).value=g.name;g.units.forEach((u,ui)=>$(`#s-g${gi}u${ui}`).value=u)});
+  c.groups.forEach((g,gi)=>{$('#s-g'+gi).value=g.name;$('#s-gn'+gi).value=String(g.units.length);unitInputs(gi,g.units.length);g.units.forEach((u,ui)=>$(`#s-g${gi}u${ui}`).value=u)});
   c.months.forEach((h,i)=>$('#s-m'+i).value=String(h));syncMonthOpts();
 }
 function readSetup(){
   const t=id=>$(id).value.trim();
   return{year:parseInt($('#s-year').value,10)||DEF.year,hosts:[0,1,2].map(i=>t('#s-h'+i)||DEF.hosts[i]),
-    groups:[0,1,2,3].map(g=>({name:t('#s-g'+g)||GN[g],units:[0,1,2].map(u=>t(`#s-g${g}u${u}`)||(GN[g]+(u+1)))})),
+    groups:[0,1,2,3].map(g=>{const nm=t('#s-g'+g)||GN[g];return{name:nm,units:Array.from({length:+$('#s-gn'+g).value},(_,u)=>t(`#s-g${g}u${u}`)||(nm+(u+1)))}}),
     months:Array.from({length:12},(_,i)=>+$('#s-m'+i).value)};
 }
 function syncMonthOpts(){
   const hosts=[0,1,2].map(i=>$('#s-h'+i).value.trim()||DEF.hosts[i]);
   $$('#mgrid select').forEach(s=>[...s.options].forEach((o,i)=>o.textContent=hosts[i]));
   const n=monthCounts(Array.from({length:12},(_,i)=>+$('#s-m'+i).value));
+  const tot=[0,1,2,3].reduce((a,g)=>a+ +$('#s-gn'+g).value,0);
+  $('#ucnt').innerHTML=`<span class="${tot===12?'ok':'bad'}">受督導單位共 ${tot} 個（需要剛好 12 個）</span>`;
   $('#mcnt').innerHTML=hosts.map((h,i)=>`<span class="${n[i]===4?'ok':'bad'}">${esc(h)}：${n[i]} 個月</span>`).join('');
 }
 $('#v-setup').addEventListener('input',()=>{S.setupDirty=true;syncMonthOpts()});
 $('#v-setup').addEventListener('change',syncMonthOpts);
 $('#sSave').onclick=async()=>{
-  const c=readSetup();if(monthCounts(c.months).some(n=>n!==4)){toast('每個主辦單位需要剛好 4 個月');return}
+  const c=readSetup();if(c.groups.reduce((a,g)=>a+g.units.length,0)!==12){toast('受督導單位總數需要剛好 12 個');return}
+  if(monthCounts(c.months).some(n=>n!==4)){toast('每個主辦單位需要剛好 4 個月');return}
   if(new Set(c.groups.flatMap(g=>g.units)).size<12&&!(await ask('有重複的受督導單位名稱，仍要儲存嗎？','仍要儲存')))return;
   try{await store.saveCfg(c);S.setupDirty=false;toast('設定已儲存');renderAll()}catch(e){toast('儲存失敗：'+(e?.code||''))}
 };
