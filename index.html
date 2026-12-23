@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>督導抽籤小幫手</title>
-<meta name="claude:search" content="聯合督導的一鍵抽籤工具：把四個組別的受督導單位平均分給三個主辦單位，每個主辦單位四個地點。可以設定單位名稱與各組單位數、用抽籤碼驗證結果，並把結果匯出成文字、圖片、CSV 或分享連結。介面是黑白配薄荷綠，三張主辦單位卡片搭配翻牌式抽籤動畫。">
+<meta name="claude:search" content="聯合督導的抽籤工具：分開抽出三個主辦單位各自主辦的月份，以及各組受督導單位的平均分配，督導單位不綁定月份。結果可以依主辦單位或依月份兩種方式排列，依月份時可以手動排定每月去哪個單位；可用抽籤碼驗證，並匯出文字、圖片、CSV 或分享連結。介面是黑白配薄荷綠，搭配翻牌式抽籤動畫。">
 <meta name="theme-color" content="#b8f5d0">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-512.png">
@@ -86,7 +86,7 @@ details.opts summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
 .slot.spin .unit,.slot.spin .tag{filter:blur(.6px);opacity:.7}
 .slot.land{animation:land .45s ease-out}
 @keyframes land{0%{background:var(--mint);color:#0b0b0b}100%{background:transparent}}
-@media(prefers-reduced-motion:reduce){.slot.land{animation:none}.go{transition:none}}
+@media(prefers-reduced-motion:reduce){.slot.land,.mcard.land{animation:none}.go{transition:none}}
 .bar{display:flex;gap:8px;flex-wrap:wrap;margin-top:18px}
 .btn{border:2px solid var(--ink);background:var(--card);border-radius:12px;padding:10px 16px;min-height:44px;font-weight:600;display:inline-flex;align-items:center;gap:8px}
 .btn.pri{background:var(--ink);color:var(--bg)}
@@ -94,6 +94,28 @@ details.opts summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .note{color:var(--mute);font-size:.9rem;margin:10px 0 0}
 
+.hm{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 18px;background:var(--soft);border-bottom:1px solid var(--line)}
+.hm b{font-size:.9rem}
+.mlist{display:flex;gap:6px;flex-wrap:wrap}
+.mlist i{font-style:normal;font-family:"Space Grotesk","Noto Sans TC";font-weight:700;border:2px solid var(--ink);border-radius:8px;padding:0 8px}
+.mlist em{font-style:normal;color:var(--mute)}
+.vt{display:inline-grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink);border-radius:14px;overflow:hidden;margin-bottom:16px;max-width:100%}
+.vt button{border:0;background:transparent;padding:10px 18px;min-height:44px;font-weight:700}
+.vt button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+@media(max-width:980px){.months{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:620px){.months{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}}
+.mcard{border:2px solid var(--ink);border-radius:16px;padding:12px 14px 14px;background:var(--card);display:grid;gap:8px;align-content:start;min-height:9rem}
+.mcard .mt{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.mn{font-family:"Space Grotesk";font-weight:700;font-size:2.2rem;line-height:1}
+.mn small{font-size:1rem;font-family:"Noto Sans TC";margin-left:2px}
+.hb{font-weight:800;background:var(--ink);color:var(--bg);border-radius:8px;padding:2px 10px;max-width:60%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mcard .inp{padding:8px 10px}
+.unit.dim{color:var(--mute);font-weight:500;font-size:1rem}
+.mcard.spin .hb{opacity:.6}
+.mcard.land{animation:land .45s ease-out}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.btn.ghost{border-color:var(--fink);background:transparent;color:inherit;justify-content:center}
 /* overview */
 .ov{width:100%;border-collapse:separate;border-spacing:0;min-width:0}
 .ov th,.ov td{padding:12px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
@@ -108,6 +130,7 @@ details.opts summary{cursor:pointer;font-weight:600;padding:12px 0;min-height:44
 .box label{font-size:.9rem;font-weight:600;color:var(--mute);display:grid;gap:4px}
 #hbox{grid-column:1/-1;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr))}#hbox h3{grid-column:1/-1}
 .sgrid{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.mgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,130px),1fr));gap:10px}
 .cnt{display:flex;gap:8px;flex-wrap:wrap}
 .cnt span{border-radius:999px;padding:3px 12px;font-weight:600;font-size:.9rem;background:var(--soft)}
 .cnt span.ok{background:var(--mint);color:#0b0b0b}
@@ -134,7 +157,7 @@ dialog::backdrop{background:rgb(0 0 0/.5)}
 [hidden]{display:none!important}
 .ro .edit-only{display:none!important}
 footer{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line)}
-@media print{.top,.hero .panel,.bar,footer,nav,.noprint{display:none!important}.hero{background:#fff;color:#000}.hc{break-inside:avoid}body{background:#fff;color:#000}}
+@media print{.top,.hero .panel,.bar,footer,nav,.noprint{display:none!important}.hero{background:#fff;color:#000}.hc,.mcard{break-inside:avoid}body{background:#fff;color:#000}}
 </style>
 </head>
 <body>
@@ -156,7 +179,7 @@ footer{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line)}
   <div class="hero band">
     <div class="wrap">
       <div>
-        <p class="kicker" id="kicker">聯合督導・各組單位平均分給三個主辦單位</p>
+        <p class="kicker" id="kicker">聯合督導・主辦月份與督導單位</p>
         <h1 id="title">民國116年 督導抽籤</h1>
         <div class="status" id="status"></div>
         <div class="row noprint" id="sharedBar" hidden style="margin-top:16px"><span>這是分享連結的結果（唯讀）。</span><button class="btn" id="verifyShared" style="border-color:var(--fink);background:transparent;color:inherit">驗證結果</button></div>
@@ -164,21 +187,27 @@ footer{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line)}
       <div class="panel edit-only" id="drawPanel">
         <details class="opts">
           <summary>進階選項</summary>
-          <label class="chk"><input type="checkbox" id="o-ref"><span>避免和對照紀錄同一主辦拿到同一單位<small>例如選擇去年的結果作為對照</small></span></label>
+          <label class="chk"><input type="checkbox" id="o-ref"><span>抽督導單位時，避免和對照紀錄同一主辦拿到同一單位<small>例如選擇去年的結果作為對照</small></span></label>
           <select class="inp" id="ref-sel" aria-label="對照紀錄" style="margin-bottom:8px"></select>
+          <label class="chk"><input type="checkbox" id="o-spread" checked><span>抽主辦月份時平均分散<small>每個主辦單位每一季各主辦 1 個月</small></span></label>
           <label class="chk"><input type="checkbox" id="o-anim" checked><span>顯示抽籤動畫</span></label>
-          <label style="display:grid;gap:4px;padding:6px 0 14px;font-weight:600">指定抽籤碼（重現結果用，平常請留空）
+          <label style="display:grid;gap:4px;padding:6px 0 6px;font-weight:600">指定督導單位抽籤碼（重現結果用，平常請留空）
             <input class="inp seed" id="seed-in" maxlength="12" autocomplete="off" placeholder="例如 K7Q2XM"></label>
+          <label style="display:grid;gap:4px;padding:6px 0 14px;font-weight:600">指定月份抽籤碼（重現結果用，平常請留空）
+            <input class="inp seed" id="mseed-in" maxlength="12" autocomplete="off" placeholder="例如 P3M8QA"></label>
         </details>
-        <button class="go" id="goBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg><span id="goTxt">一鍵抽籤</span></button>
-        <button class="btn" id="skipBtn" hidden style="justify-self:center;border-color:var(--fink);background:transparent;color:inherit">跳過動畫</button>
+        <button class="go" id="goBtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8.5" cy="8.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="15.5" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg><span>抽督導單位</span></button>
+        <div class="two"><button class="btn ghost" id="goMonths">抽主辦月份</button><button class="btn ghost" id="goBoth">月份與單位一起抽</button></div>
+        <button class="btn ghost" id="skipBtn" hidden style="justify-self:center">跳過動畫</button>
       </div>
     </div>
   </div>
 
   <div class="band">
     <div class="wrap">
-      <div class="hosts" id="hosts" aria-live="polite"></div>
+      <div class="vt" role="group" aria-label="排列方式"><button data-view="host" id="vt-host">依單位</button><button data-view="month" id="vt-month">依月份</button></div>
+      <div id="pv-host"><div class="hosts" id="hosts" aria-live="polite"></div></div>
+      <div id="pv-month" hidden><div class="months" id="months" aria-live="polite"></div><p class="note" id="monthNote"></p></div>
       <div class="bar" id="bar">
         <button class="btn pri" id="bText">複製文字</button>
         <button class="btn" id="bImg">產生圖片</button>
@@ -191,7 +220,7 @@ footer{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line)}
     </div>
   </div>
 
-  <div class="band" style="padding-top:0">
+  <div class="band" style="padding-top:0" id="ovBand">
     <div class="wrap">
       <h2>依組別檢視：每組的單位分給誰</h2>
       <div class="scroll"><table class="ov" id="ov"></table></div>
@@ -226,11 +255,16 @@ footer{color:var(--mute);font-size:.85rem;border-top:1px solid var(--line)}
       <div class="box" id="gbox3"></div>
     </div>
     <div class="cnt" id="ucnt" style="margin-top:12px"></div>
+    <div class="box" style="margin-top:16px">
+      <h3>已抽好的主辦月份（抽督導單位時帶入）</h3>
+      <div class="mgrid" id="mgrid"></div>
+      <div class="cnt" id="mcnt"></div>
+    </div>
     <div class="bar">
       <button class="btn pri" id="sSave">儲存設定</button>
       <button class="btn" id="sReset">還原預設值</button>
     </div>
-    <p class="note" id="sNote">各組單位數可以不同，總數需要 12 個。抽籤時會盡量平均：同一組的單位，每個主辦單位分到的數量最多差 1 個，而且每個主辦單位剛好 4 個地點</p>
+    <p class="note" id="sNote">主辦月份和督導單位是分開抽的：116 年的主辦月份已經抽好，填在上面；以後的年度可以在抽籤畫面按「抽主辦月份」。各組單位數可以不同，總數需要 12 個，抽督導單位時會盡量平均分配，每個主辦單位剛好 4 個</p>
   </div>
 </section>
 </main>
@@ -252,24 +286,33 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 
 const GN=['偏遠組','中等組','稍近組','近近組'];
 const DEF={year:116,hosts:['A','B','C'],
-  groups:GN.map((n,g)=>({name:n,units:Array.from({length:[3,3,4,2][g]},(_,i)=>n+(i+1))}))};
+  groups:GN.map((n,g)=>({name:n,units:Array.from({length:[3,3,4,2][g]},(_,i)=>n+(i+1))})),
+  // 先前抽好的 116 年主辦月份（1月..12月 → 0=A,1=B,2=C）：A(2,5,8,11) B(1,4,7,12) C(3,6,9,10)
+  months:[1,0,2,1,0,2,1,0,2,2,0,1]};
 
 const S={cfg:lsGet('dz.cfg',clone(DEF)),draws:lsGet('dz.draws',[]),official:lsGet('dz.official',null),
   cur:null,pinned:false,shared:false,busy:false,skip:null,setupDirty:false};
-{const c=S.cfg;if(c&&Array.isArray(c.groups)&&c.groups.every((g,gi)=>g.name===GN[gi]&&g.units.length===3&&g.units.every((u,ui)=>u===GN[gi]+(ui+1))))S.cfg.groups=clone(DEF.groups)}
-const prefs=lsGet('dz.prefs',{big:false,anim:true});
+{const c=S.cfg;
+  if(c&&Array.isArray(c.groups)&&c.groups.every((g,gi)=>g.name===GN[gi]&&g.units.length===3&&g.units.every((u,ui)=>u===GN[gi]+(ui+1))))c.groups=clone(DEF.groups);
+  if(!Array.isArray(c.months)||c.months.length!==12)c.months=clone(DEF.months)}
+const prefs=lsGet('dz.prefs',{big:false,anim:true,view:'host'});
 
 /* ---------- 亂數與抽籤 ---------- */
 function hash(str){let h1=0xdeadbeef,h2=0x41c6ce57;for(const ch of str){const c=ch.codePointAt(0);h1=Math.imul(h1^c,2654435761);h2=Math.imul(h2^c,1597334677)}
   h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909);return h1>>>0}
 function mulberry(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
 function newSeed(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint32Array(6);crypto.getRandomValues(b);return[...b].map(x=>A[x%A.length]).join('')}
+const shufWith=r=>a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 
-/* 目前版本（alg 3）：只把各組單位平均分給三個主辦，不排月份。
-   每組 n 個單位：每個主辦先分 floor(n/3) 個，多出來的隨機給不同主辦；每個主辦總數必須剛好 4 個。 */
+/* 主辦月份：A、B、C 各 4 個月。spread＝每一季各主辦 1 個月 */
+function drawMonths(seed,spread){
+  const shuf=shufWith(mulberry(hash('dzm|'+seed)));
+  if(spread){const m=[];for(let q=0;q<4;q++)m.push(...shuf([0,1,2]));return m}
+  return shuf([0,0,0,0,1,1,1,1,2,2,2,2]);
+}
+/* 督導單位（不指定月份）：每組 n 個單位，每個主辦先分 floor(n/3) 個，多出來的隨機給不同主辦；每個主辦剛好 4 個 */
 function drawV3(seed,sizes,opts,refRows){
-  const r=mulberry(hash('dz3|'+seed));
-  const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const shuf=shufWith(mulberry(hash('dz3|'+seed)));
   const ref={};if(opts.avoidRef&&refRows)refRows.forEach(x=>ref[x.g+'-'+x.u]=x.h);
   for(let t=0;t<20000;t++){
     const own=[[],[],[]];let bad=false;
@@ -280,11 +323,9 @@ function drawV3(seed,sizes,opts,refRows){
   }
   return null;
 }
-/* 舊版（alg 1、2，含月份）：只用來驗證以前的紀錄，請勿修改 */
+/* 舊版（alg 1、2：地點綁定月份）：只用來驗證以前的紀錄，請勿修改 */
 function legacyDraw(seed,months0,mode,opts,refRows,sizes,alg){
-  const v2=alg===2;
-  const r=mulberry(hash((v2?'dz2|':'dz1|')+seed));
-  const shuf=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+  const v2=alg===2,shuf=shufWith(mulberry(hash((v2?'dz2|':'dz1|')+seed)));
   const ref={};if(opts.avoidRef&&refRows)refRows.forEach(x=>ref[x.g+'-'+x.u]=x.h);
   for(let t=0;t<20000;t++){
     let months;
@@ -307,17 +348,32 @@ function legacyDraw(seed,months0,mode,opts,refRows,sizes,alg){
   return null;
 }
 const sizesOf=cfg=>cfg.groups.map(g=>g.units.length);
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+/* 驗證：回傳 [{label, ok|null}]，null 代表不需驗證（例如先前抽好的月份） */
 function verify(rec){
-  const sz=sizesOf(rec.cfg);
-  if(rec.alg===3){const rows=drawV3(rec.seed,sz,rec.opts,rec.refRows);return!!rows&&JSON.stringify(rows)===JSON.stringify(rec.rows.map(r=>({h:r.h,g:r.g,u:r.u})))}
-  const rows=legacyDraw(rec.seed,rec.cfg.months,rec.mode,rec.opts,rec.refRows,sz,rec.alg);
-  return!!rows&&JSON.stringify(rows)===JSON.stringify(rec.rows.map(r=>({m:r.m,h:r.h,g:r.g,u:r.u})));
+  const sz=sizesOf(rec.cfg),out=[];
+  if(rec.alg===4){
+    out.push(rec.msrc==='drawn'?{label:'主辦月份',ok:same(drawMonths(rec.mseed,!!rec.mopts?.spread),rec.months)}:{label:'主辦月份（先前抽好，直接帶入）',ok:null});
+    if(rec.rows)out.push({label:'督導單位',ok:same(drawV3(rec.seed,sz,rec.opts,rec.refRows),rec.rows.map(r=>({h:r.h,g:r.g,u:r.u})))});
+    return out;
+  }
+  if(rec.alg===3)return[{label:'督導單位',ok:same(drawV3(rec.seed,sz,rec.opts,rec.refRows),rec.rows.map(r=>({h:r.h,g:r.g,u:r.u})))}];
+  return[{label:'舊版紀錄（月份與地點）',ok:same(legacyDraw(rec.seed,rec.cfg.months,rec.mode,rec.opts,rec.refRows,sz,rec.alg),rec.rows.map(r=>({m:r.m,h:r.h,g:r.g,u:r.u})))}];
+}
+/* 把各版本紀錄整理成同一種樣子：months（12 個主辦索引或 null）、rows（督導單位或 null）、assign（月份→單位） */
+function norm(rec){
+  if(!rec)return{months:S.cfg.months,msrc:'preset',rows:null,assign:{}};
+  if(rec.alg===4)return{months:rec.months,msrc:rec.msrc,rows:rec.rows,assign:rec.assign||{}};
+  if(rec.alg===3)return{months:null,msrc:null,rows:rec.rows,assign:{}};
+  const assign={};rec.rows.forEach(r=>assign[r.m]=r.g+'-'+r.u);
+  return{months:rec.cfg.months,msrc:'legacy',rows:rec.rows.map(r=>({h:r.h,g:r.g,u:r.u})),assign};
 }
 
 /* ---------- 本機儲存 ---------- */
 const store={
   saveCfg(c){S.cfg=c;lsSet('dz.cfg',c)},
   saveDraw(d){S.draws=[d,...S.draws.filter(x=>x.id!==d.id)].slice(0,200);lsSet('dz.draws',S.draws)},
+  saveAll(){lsSet('dz.draws',S.draws)},
   delDraw(id){S.draws=S.draws.filter(x=>x.id!==id);lsSet('dz.draws',S.draws);if(S.official===id)store.setOfficial(null)},
   setOfficial(id){S.official=id;lsSet('dz.official',id)}
 };
@@ -328,10 +384,13 @@ const b64u={enc:u8=>{let s='';u8.forEach(b=>s+=String.fromCharCode(b));return bt
   dec:t=>{const s=atob(t.replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(s,c=>c.charCodeAt(0))}};
 async function pipe(u8,Stream){const r=new Response(new Blob([u8]).stream().pipeThrough(new Stream('deflate-raw')));return new Uint8Array(await r.arrayBuffer())}
 async function packRec(rec){
-  const legacy=rec.alg!==3;
-  const o={v:legacy?1:2,y:rec.year,s:rec.seed,a:rec.at,h:rec.cfg.hosts,g:rec.cfg.groups.map(g=>[g.name,...g.units]),r:rec.rows.map(x=>[x.h,x.g,x.u]),f:isOff(rec)?1:0,al:rec.alg||1};
-  if(legacy){o.md=rec.mode;o.o=[+!!rec.opts.spread,+!!rec.opts.noConsec,+!!rec.opts.avoidRef];o.mo=rec.cfg.months}else o.o=[+!!rec.opts.avoidRef];
-  if(rec.opts.avoidRef&&rec.refRows)o.rr=rec.refRows.map(x=>[x.h,x.g,x.u]);
+  const base={y:rec.year,a:rec.at,h:rec.cfg.hosts,g:rec.cfg.groups.map(g=>[g.name,...g.units]),f:isOff(rec)?1:0};let o;
+  if(rec.alg===4){
+    o={v:3,...base,mo:rec.months,ms:rec.msrc==='drawn'?rec.mseed:null,sp:rec.mopts?.spread?1:0,s:rec.seed||null,r:rec.rows?rec.rows.map(x=>[x.h,x.g,x.u]):null,ar:rec.opts?.avoidRef?1:0,
+      as:Object.entries(rec.assign||{}).map(([m,k])=>[+m,...k.split('-').map(Number)])};
+  }else if(rec.alg===3)o={v:2,...base,s:rec.seed,r:rec.rows.map(x=>[x.h,x.g,x.u]),o:[+!!rec.opts.avoidRef],al:3};
+  else o={v:1,...base,s:rec.seed,r:rec.rows.map(x=>[x.h,x.g,x.u]),md:rec.mode,o:[+!!rec.opts.spread,+!!rec.opts.noConsec,+!!rec.opts.avoidRef],mo:rec.cfg.months,al:rec.alg||1};
+  if(rec.opts?.avoidRef&&rec.refRows)o.rr=rec.refRows.map(x=>[x.h,x.g,x.u]);
   const raw=new TextEncoder().encode(JSON.stringify(o));
   if(typeof CompressionStream==='function'){try{return'z'+b64u.enc(await pipe(raw,CompressionStream))}catch{}}
   return'j'+b64u.enc(raw);
@@ -341,103 +400,165 @@ async function unpackRec(t){
   if(t[0]==='z')raw=await pipe(raw,DecompressionStream);
   const o=JSON.parse(new TextDecoder().decode(raw));
   const str=x=>String(x??'').slice(0,60),ok=(n,m)=>Number.isInteger(n)&&n>=0&&n<m;
-  if(![1,2].includes(o.v)||!Array.isArray(o.r)||o.r.length!==12||!Array.isArray(o.g)||o.g.length!==4||!Array.isArray(o.h)||o.h.length!==3)throw new Error('bad');
+  if(![1,2,3].includes(o.v)||!Array.isArray(o.g)||o.g.length!==4||!Array.isArray(o.h)||o.h.length!==3)throw new Error('bad');
   if(!o.g.every(g=>Array.isArray(g)&&g.length>=2&&g.length<=13))throw new Error('bad');
-  if(!o.r.every(x=>ok(x[0],3)&&ok(x[1],4)&&ok(x[2],o.g[x[1]].length-1)))throw new Error('bad');
-  const legacy=o.v===1;
-  const rec={id:'shared-'+str(o.s),shared:true,alg:legacy?(o.al===2?2:1):3,f:o.f===1,at:+o.a||0,seed:str(o.s),year:+o.y||0,
+  const unitOk=x=>Array.isArray(x)&&ok(x[1],4)&&ok(x[2],o.g[x[1]].length-1);
+  if(o.r!=null&&(!Array.isArray(o.r)||o.r.length!==12||!o.r.every(x=>unitOk(x)&&ok(x[0],3))))throw new Error('bad');
+  const rec={id:'shared-'+str(o.s||o.ms||o.a),shared:true,f:o.f===1,at:+o.a||0,year:+o.y||0,
     refRows:Array.isArray(o.rr)?o.rr.map(x=>({h:x[0],g:x[1],u:x[2]})):null,
-    cfg:{hosts:o.h.map(str),groups:o.g.map(g=>({name:str(g[0]),units:g.slice(1).map(str)}))},
-    rows:o.r.map((x,i)=>legacy?{m:i+1,h:x[0],g:x[1],u:x[2]}:{h:x[0],g:x[1],u:x[2]})};
-  if(legacy){rec.mode=o.md==='all'?'all':'keep';rec.opts={spread:!!o.o?.[0],noConsec:!!o.o?.[1],avoidRef:!!o.o?.[2]};rec.cfg.months=Array.isArray(o.mo)?o.mo.map(Number):o.r.map(x=>x[0])}
-  else rec.opts={avoidRef:!!o.o?.[0]};
+    cfg:{hosts:o.h.map(str),groups:o.g.map(g=>({name:str(g[0]),units:g.slice(1).map(str)}))}};
+  if(o.v===3){
+    if(!Array.isArray(o.mo)||o.mo.length!==12||!o.mo.every(x=>ok(x,3)))throw new Error('bad');
+    Object.assign(rec,{alg:4,months:o.mo,msrc:o.ms?'drawn':'preset',mseed:o.ms?str(o.ms):null,mopts:{spread:o.sp===1},
+      seed:o.s?str(o.s):null,rows:o.r?o.r.map(x=>({h:x[0],g:x[1],u:x[2]})):null,opts:{avoidRef:o.ar===1},assign:{}});
+    (Array.isArray(o.as)?o.as:[]).forEach(x=>{if(Array.isArray(x)&&ok(x[0]-1,12)&&unitOk(x.slice(0)))rec.assign[x[0]]=x[1]+'-'+x[2]});
+  }else{
+    if(!o.r)throw new Error('bad');
+    rec.seed=str(o.s);
+    if(o.v===2){Object.assign(rec,{alg:3,opts:{avoidRef:!!o.o?.[0]},rows:o.r.map(x=>({h:x[0],g:x[1],u:x[2]}))})}
+    else Object.assign(rec,{alg:o.al===2?2:1,mode:o.md==='all'?'all':'keep',opts:{spread:!!o.o?.[0],noConsec:!!o.o?.[1],avoidRef:!!o.o?.[2]},
+      rows:o.r.map((x,i)=>({m:i+1,h:x[0],g:x[1],u:x[2]})),cfg:{...rec.cfg,months:Array.isArray(o.mo)?o.mo.map(Number):o.r.map(x=>x[0])}});
+  }
   return rec;
 }
 
 /* ---------- 工具 ---------- */
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('show'),2600)}
 const roc=ts=>{const d=new Date(ts),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()-1911}/${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`};
-const gName=(rec,g)=>rec.cfg.groups[g].name, uName=(rec,r)=>rec.cfg.groups[r.g].units[r.u], hName=(rec,h)=>rec.cfg.hosts[h];
-/* 某主辦的 4 個地點，依組別排序 */
-const mineOf=(rec,h)=>rec.rows.filter(r=>r.h===h).sort((a,b)=>a.g-b.g||a.u-b.u);
+const gName=(cfg,g)=>cfg.groups[g].name, uName=(cfg,r)=>cfg.groups[r.g].units[r.u];
+const mineOf=(N,h)=>N.rows?N.rows.filter(r=>r.h===h).sort((a,b)=>a.g-b.g||a.u-b.u):[];
+const monthsOf=(N,h)=>N.months?N.months.map((x,i)=>x===h?i+1:0).filter(Boolean):[];
+const keyOf=r=>r.g+'-'+r.u, fromKey=k=>{const[g,u]=k.split('-').map(Number);return{g,u}};
+const monthOfUnit=(N,r)=>{const e=Object.entries(N.assign).find(([,k])=>k===keyOf(r));return e?+e[0]:null};
 const framed=(()=>{try{return window.self!==window.top}catch{return true}})();
 function dialog(html){const d=$('#dlg');$('#dlgBody').innerHTML=html;if(!d.open)d.showModal();return d}
 function ask(msg,ok='確定'){return new Promise(res=>{dialog(`<p style="margin:0;font-weight:600">${esc(msg)}</p><div class="row" style="justify-content:flex-end"><button class="btn" data-a="0">取消</button><button class="btn pri" data-a="1">${esc(ok)}</button></div>`);
   $('#dlgBody').onclick=e=>{const a=e.target.closest('[data-a]');if(a){$('#dlg').close();$('#dlgBody').onclick=null;res(a.dataset.a==='1')}}})}
 $('#dlg').addEventListener('click',e=>{if(e.target.id==='dlg')e.target.close()});
+const canAssign=()=>!S.shared&&S.cur&&S.cur.alg===4&&S.cur.rows&&S.draws.some(d=>d===S.cur);
 
 /* ---------- 抽籤結果畫面 ---------- */
-function slotHTML(rec,r){
+function slotHTML(cfg,N,r){
   if(!r)return`<div class="slot wait"><span class="tag">組別</span><div class="unit">待抽籤</div></div>`;
-  return`<div class="slot g${r.g}"><span class="tag">${esc(gName(rec,r.g))}</span><div class="unit">${esc(uName(rec,r))}${r.m?`<small class="mo">${r.m}月</small>`:''}</div></div>`;
+  const m=monthOfUnit(N,r);
+  return`<div class="slot g${r.g}"><span class="tag">${esc(gName(cfg,r.g))}</span><div class="unit">${esc(uName(cfg,r))}${m?`<small class="mo">${m}月</small>`:''}</div></div>`;
+}
+function renderHostView(cfg,N){
+  $('#hosts').innerHTML=cfg.hosts.map((h,hi)=>{
+    const ms=monthsOf(N,hi),mine=N.rows?mineOf(N,hi):[null,null,null,null];
+    return`<article class="hc"><header><h3>${esc(h)}</h3><span>${N.rows?'4 個督導單位':'督導單位待抽籤'}</span></header>
+      <div class="hm"><b>主辦月份</b><span class="mlist">${ms.length?ms.map(m=>`<i>${m}月</i>`).join(''):'<em>月份未定</em>'}</span></div>
+      ${mine.map(r=>slotHTML(cfg,N,r)).join('')}</article>`}).join('');
+  const head=`<thead><tr><th>組別</th>${cfg.hosts.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>`;
+  const body=cfg.groups.map((g,gi)=>`<tr><th>${esc(g.name)}<span>${g.units.length} 個單位</span></th>${cfg.hosts.map((h,hi)=>{
+    const rs=N.rows?N.rows.filter(r=>r.h===hi&&r.g===gi):[];
+    return`<td>${rs.length?rs.map(r=>`<b>${esc(g.units[r.u])}</b>`).join(''):'<span>—</span>'}</td>`}).join('')}</tr>`).join('');
+  $('#ov').innerHTML=head+`<tbody>${body}</tbody>`;
+}
+function renderMonthView(cfg,N){
+  const edit=canAssign();
+  $('#months').innerHTML=Array.from({length:12},(_,i)=>{
+    const m=i+1,h=N.months?N.months[i]:null,k=N.assign[m],r=k?fromKey(k):null;
+    let body;
+    if(h==null)body='<div class="unit dim">月份未定</div>';
+    else if(!N.rows)body='<div class="unit dim">督導單位待抽籤</div>';
+    else if(edit){
+      const opts=mineOf(N,h).map(u=>{const kk=keyOf(u),used=Object.entries(N.assign).find(([mm,x])=>x===kk&&+mm!==m);
+        return`<option value="${kk}"${kk===k?' selected':''}${used?' disabled':''}>${esc(uName(cfg,u))}${used?`（已排 ${used[0]} 月）`:''}</option>`}).join('');
+      body=`${r?`<span class="tag">${esc(gName(cfg,r.g))}</span>`:''}<select class="inp" data-m="${m}" aria-label="${m}月督導單位"><option value="">未排定</option>${opts}</select>`;
+    }else body=r?`<span class="tag">${esc(gName(cfg,r.g))}</span><div class="unit">${esc(uName(cfg,r))}</div>`:'<div class="unit dim">未排定</div>';
+    return`<article class="mcard${r?' g'+r.g:''}"><div class="mt"><div class="mn">${m}<small>月</small></div><div class="hb">${h==null?'—':esc(cfg.hosts[h])}</div></div>${body}</article>`}).join('');
+  $('#monthNote').textContent=edit?'督導單位沒有指定月份。如果之後確定哪個月去哪個單位，可以在這裡選擇，會自動儲存（手動排定的部分不屬於抽籤結果）。':
+    N.rows&&N.months?'督導單位沒有指定月份，「未排定」代表尚未決定這個月去哪個單位。':'';
 }
 function renderBoard(){
-  const rec=S.cur,cfg=rec?rec.cfg:S.cfg,year=rec?rec.year:S.cfg.year;
-  $('#title').textContent=`民國${year}年 督導抽籤`;
-  $('#hosts').innerHTML=cfg.hosts.map((h,hi)=>{const mine=rec?mineOf(rec,hi):[null,null,null,null];
-    return`<article class="hc"><header><h3>${esc(h)}</h3><span>${rec?'負責 4 個地點':'待抽籤'}</span></header>${mine.map(r=>slotHTML(rec,r)).join('')}</article>`}).join('');
+  const rec=S.cur,cfg=rec?rec.cfg:S.cfg,N=norm(rec);
+  $('#title').textContent=`民國${rec?rec.year:S.cfg.year}年 督導抽籤`;
+  const view=prefs.view==='month'?'month':'host';
+  $('#pv-host').hidden=view!=='host';$('#pv-month').hidden=view!=='month';$('#ovBand').hidden=view!=='host';
+  $$('.vt button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===view)));
+  renderHostView(cfg,N);renderMonthView(cfg,N);
   const st=[];
-  if(!rec)st.push('<span class="pill">尚未抽籤</span>');
-  else{st.push(isOff(rec)?'<span class="pill on">正式公布結果</span>':(rec.shared?'<span class="pill">分享的結果</span>':'<span class="pill">抽籤紀錄・未公布</span>'));
-    st.push(`<span class="pill">抽籤碼 <b class="seed">${esc(rec.seed)}</b></span>`,`<span class="pill">${esc(roc(rec.at))}</span>`)}
+  if(rec)st.push(isOff(rec)?'<span class="pill on">正式公布結果</span>':(rec.shared?'<span class="pill">分享的結果</span>':'<span class="pill">抽籤紀錄・未公布</span>'));
+  st.push(N.msrc==='drawn'?`<span class="pill">月份抽籤碼 <b class="seed">${esc(rec.mseed)}</b></span>`:N.months?'<span class="pill">月份：先前抽好</span>':'<span class="pill">月份未定</span>');
+  st.push(N.rows?`<span class="pill">單位抽籤碼 <b class="seed">${esc(rec.seed)}</b></span>`:'<span class="pill">督導單位尚未抽籤</span>');
+  if(rec)st.push(`<span class="pill">${esc(roc(rec.at))}</span>`);
   $('#status').innerHTML=st.join('');
   $$('#bar .btn').forEach(b=>b.disabled=!rec);
   $('#bOfficial').disabled=!rec||isOff(rec);
   $('#bOfficial').textContent=rec&&isOff(rec)?'已是正式公布結果':'設為正式公布結果';
-  $('#boardNote').textContent=rec?(rec.alg===3?'各組的單位平均分給三個主辦單位，每個主辦單位 4 個地點。':'這是舊版紀錄，當時有一併排定月份。')+(rec.opts.avoidRef?' 已避開對照紀錄的相同組合。':'')
-    :'按「一鍵抽籤」，把各組的單位平均分給三個主辦單位。';
-  renderOverview();
-}
-function renderOverview(){
-  const rec=S.cur,cfg=rec?rec.cfg:S.cfg;
-  const head=`<thead><tr><th>組別</th>${cfg.hosts.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead>`;
-  const body=cfg.groups.map((g,gi)=>`<tr><th>${esc(g.name)}<span>${g.units.length} 個單位</span></th>${cfg.hosts.map((h,hi)=>{
-    const rs=rec?rec.rows.filter(r=>r.h===hi&&r.g===gi):[];
-    return`<td>${rs.length?rs.map(r=>`<b>${esc(g.units[r.u])}</b>`).join(''):'<span>—</span>'}</td>`}).join('')}</tr>`).join('');
-  $('#ov').innerHTML=head+`<tbody>${body}</tbody>`;
+  $('#boardNote').textContent=!rec?'主辦月份已帶入先前抽好的結果。按「抽督導單位」把各組的單位平均分給三個主辦單位。':
+    rec.alg===4?'':rec.alg===3?'這是舊紀錄，當時沒有記錄主辦月份。':'這是舊版紀錄，當時督導單位綁定月份。';
 }
 
 /* ---------- 抽籤 ---------- */
-async function doDraw(){
+function baseRec(){const c=S.cur;return c&&!c.shared&&c.alg===4&&c.year===S.cfg.year?c:null}
+async function doDraw(kind){
   if(S.busy)return;
-  const cfg=clone(S.cfg),opts={avoidRef:$('#o-ref').checked};
-  if(cfg.groups.reduce((a,g)=>a+g.units.length,0)!==12){toast('受督導單位總數不是 12 個，請先到「設定」修正');return}
-  let refRows=null,refId=null;
-  if(opts.avoidRef){refId=$('#ref-sel').value;const rd=S.draws.find(d=>d.id===refId);if(!rd){toast('請先選擇一筆對照紀錄');return}refRows=rd.rows.map(r=>({g:r.g,u:r.u,h:r.h}))}
-  const seed=$('#seed-in').value.trim().toUpperCase()||newSeed();
-  const rows=drawV3(seed,sizesOf(cfg),opts,refRows);
-  if(!rows){toast('條件太嚴格，找不到符合的結果，請關閉「避開對照紀錄」');return}
-  const rec={id:'d'+Date.now().toString(36)+seed.toLowerCase(),alg:3,at:Date.now(),seed,year:cfg.year,opts,refId,refRows,cfg:{hosts:cfg.hosts,groups:cfg.groups},rows};
-  S.busy=true;$('#goBtn').disabled=true;$('#goTxt').textContent='抽籤中…';
+  const cfg=clone(S.cfg),base=baseRec();
+  const wantM=kind!=='units',wantU=kind!=='months';
+  if(wantU&&cfg.groups.reduce((a,g)=>a+g.units.length,0)!==12){toast('受督導單位總數不是 12 個，請先到「設定」修正');return}
+  const rec={id:'',alg:4,at:Date.now(),year:cfg.year,cfg:{hosts:cfg.hosts,groups:cfg.groups},assign:{},
+    months:null,msrc:'preset',mseed:null,mopts:{spread:false},seed:null,rows:null,opts:{avoidRef:false},refId:null,refRows:null};
+  if(wantM){
+    const spread=$('#o-spread').checked,ms=$('#mseed-in').value.trim().toUpperCase()||newSeed();
+    Object.assign(rec,{months:drawMonths(ms,spread),msrc:'drawn',mseed:ms,mopts:{spread}});
+  }else if(base)Object.assign(rec,{months:base.months,msrc:base.msrc,mseed:base.mseed,mopts:base.mopts});
+  else{if(cfg.months.filter(x=>x===0).length!==4||cfg.months.filter(x=>x===1).length!==4){toast('設定中的主辦月份不是每單位 4 個月，請先到「設定」修正');return}rec.months=cfg.months.slice()}
+  if(wantU){
+    const opts={avoidRef:$('#o-ref').checked};let refRows=null,refId=null;
+    if(opts.avoidRef){refId=$('#ref-sel').value;const rd=S.draws.find(d=>d.id===refId);const rn=rd&&norm(rd);if(!rn?.rows){toast('請先選擇一筆有督導單位的對照紀錄');return}refRows=rn.rows.map(r=>({g:r.g,u:r.u,h:r.h}))}
+    const seed=$('#seed-in').value.trim().toUpperCase()||newSeed();
+    const rows=drawV3(seed,sizesOf(cfg),opts,refRows);
+    if(!rows){toast('條件太嚴格，找不到符合的結果，請關閉「避開對照紀錄」');return}
+    Object.assign(rec,{seed,rows,opts,refId,refRows});
+  }else if(base&&base.rows)Object.assign(rec,{seed:base.seed,rows:base.rows,opts:base.opts,refId:base.refId,refRows:base.refRows});
+  rec.id='d'+Date.now().toString(36)+(rec.seed||rec.mseed||'').toLowerCase();
+  S.busy=true;$$('#drawPanel button').forEach(b=>b.disabled=true);
   S.cur=rec;S.pinned=true;
   if(location.hash!=='#board')history.replaceState(null,'','#board');
+  prefs.view=wantU?'host':'month';lsSet('dz.prefs',prefs);
   renderBoard();
-  await animate(rec);
-  S.busy=false;$('#goBtn').disabled=false;$('#goTxt').textContent='再抽一次';
-  store.saveDraw(rec);toast('抽籤完成，已存入歷史紀錄');
-  renderHistory();renderRefSel();
+  await animate(rec,wantM,wantU);
+  S.busy=false;$$('#drawPanel button').forEach(b=>b.disabled=false);
+  store.saveDraw(rec);S.cur=S.draws[0];
+  toast(wantM&&wantU?'月份與督導單位都抽好了':wantM?'主辦月份抽好了':'督導單位抽好了，已存入歷史紀錄');
+  renderAll();
 }
-async function animate(rec){
+async function animate(rec,wantM,wantU){
   if(!$('#o-anim').checked||matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const cols=$$('#hosts .hc').map(c=>[...c.querySelectorAll('.slot')]);
-  const finals=rec.cfg.hosts.map((_,h)=>mineOf(rec,h));
-  // 揭曉順序：每一輪 A、B、C 各揭曉一格
-  const order=[];for(let k=0;k<4;k++)for(let h=0;h<3;h++)order.push([cols[h][k],finals[h][k]]);
-  const all=[];rec.cfg.groups.forEach(g=>g.units.forEach(u=>all.push([g.name,u])));
-  const timers=[];let done;const fin=new Promise(r=>done=r);
-  $('#skipBtn').hidden=false;
-  const land=([el,r])=>{el.querySelector('.tag').textContent=gName(rec,r.g);el.querySelector('.unit').textContent=uName(rec,r);el.className=`slot g${r.g} land`};
-  order.forEach(([el])=>{el.className='slot spin';timers.push(setInterval(()=>{const x=all[Math.floor(Math.random()*all.length)];el.querySelector('.tag').textContent=x[0];el.querySelector('.unit').textContent=x[1]},70))});
-  let left=order.length;
-  S.skip=()=>{order.forEach((o,i)=>{clearInterval(timers[i]);if(o[0].classList.contains('spin'))land(o)});done()};
-  order.forEach((o,i)=>setTimeout(()=>{if(!o[0].classList.contains('spin'))return;clearInterval(timers[i]);land(o);if(--left===0)done()},600+i*220));
+  const cfg=rec.cfg,N=norm(rec),items=[];
+  if(wantU){
+    const cols=$$('#hosts .hc').map(c=>[...c.querySelectorAll('.slot')]),finals=cfg.hosts.map((_,h)=>mineOf(N,h));
+    const all=[];cfg.groups.forEach(g=>g.units.forEach(u=>all.push([g.name,u])));
+    for(let k=0;k<4;k++)for(let h=0;h<3;h++){const el=cols[h][k],r=finals[h][k];
+      items.push({el,tick:()=>{const x=all[Math.floor(Math.random()*all.length)];el.querySelector('.tag').textContent=x[0];el.querySelector('.unit').textContent=x[1]},
+        land:()=>{el.querySelector('.tag').textContent=gName(cfg,r.g);el.querySelector('.unit').textContent=uName(cfg,r);el.className=`slot g${r.g} land`}})}
+  }else if(wantM){
+    $$('#months .mcard').forEach((el,i)=>{const hb=el.querySelector('.hb');
+      items.push({el,tick:()=>{hb.textContent=cfg.hosts[Math.floor(Math.random()*3)]},land:()=>{hb.textContent=cfg.hosts[rec.months[i]];el.classList.remove('spin');el.classList.add('land')}})});
+  }
+  if(!items.length)return;
+  const timers=[];let done;const fin=new Promise(r=>done=r),landed=new Set();
+  $('#skipBtn').hidden=false;$('#skipBtn').disabled=false;
+  const finish=i=>{if(landed.has(i))return;landed.add(i);clearInterval(timers[i]);items[i].land();if(landed.size===items.length)done()};
+  items.forEach(it=>{it.el.classList.add('spin');timers.push(setInterval(it.tick,70))});
+  S.skip=()=>items.forEach((_,i)=>finish(i));
+  items.forEach((_,i)=>setTimeout(()=>finish(i),600+i*200));
   await fin;S.skip=null;$('#skipBtn').hidden=true;
 }
 
-/* ---------- 匯出 ---------- */
+/* ---------- 匯出（依目前的排列方式） ---------- */
+const curView=()=>prefs.view==='month'?'month':'host';
 function textOf(rec){
-  const L=[`【民國${rec.year}年 聯合督導抽籤結果】`,`抽籤時間：${roc(rec.at)}`,`抽籤碼：${rec.seed}${isOff(rec)?'（正式公布）':''}`];
-  rec.cfg.hosts.forEach((h,hi)=>{L.push('',`▍${h}`);mineOf(rec,hi).forEach(r=>L.push(`・${gName(rec,r.g)}｜${uName(rec,r)}${r.m?`（${r.m}月）`:''}`))});
+  const cfg=rec.cfg,N=norm(rec),v=curView();
+  const L=[`【民國${rec.year}年 聯合督導抽籤結果（${v==='month'?'依月份':'依單位'}）】`,`抽籤時間：${roc(rec.at)}${isOff(rec)?'（正式公布）':''}`,
+    N.msrc==='drawn'?`主辦月份抽籤碼：${rec.mseed}`:N.months?'主辦月份：先前抽好':'主辦月份：未定',N.rows?`督導單位抽籤碼：${rec.seed}`:'督導單位：尚未抽籤'];
+  if(v==='host')cfg.hosts.forEach((h,hi)=>{const ms=monthsOf(N,hi);L.push('',`▍${h}（主辦 ${ms.length?ms.join('、')+' 月':'月份未定'}）`);
+    if(N.rows)mineOf(N,hi).forEach(r=>{const m=monthOfUnit(N,r);L.push(`・${gName(cfg,r.g)}｜${uName(cfg,r)}${m?`（${m}月）`:''}`)});else L.push('・督導單位尚未抽籤')});
+  else{L.push('');for(let m=1;m<=12;m++){const h=N.months?N.months[m-1]:null,k=N.assign[m],r=k&&fromKey(k);
+      L.push(`${String(m).padStart(2,' ')}月｜${h==null?'—':cfg.hosts[h]}｜${r?`${uName(cfg,r)}（${gName(cfg,r.g)}）`:'未排定'}`)}
+    if(N.rows){L.push('','▍各主辦單位的督導單位（不指定月份）');cfg.hosts.forEach((h,hi)=>L.push(`${h}：${mineOf(N,hi).map(r=>uName(cfg,r)).join('、')}`))}}
   return L.join('\n');
 }
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch{return false}}
@@ -445,57 +566,88 @@ function saveFile(name,data){
   if(framed)return false;
   const a=document.createElement('a');a.href=URL.createObjectURL(data instanceof Blob?data:new Blob([data]));a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return true;
 }
-function csvOf(rec){const q=s=>`"${String(s).replace(/"/g,'""')}"`;
-  const rows=rec.cfg.hosts.flatMap((h,hi)=>mineOf(rec,hi).map(r=>[h,gName(rec,r.g),uName(rec,r)]));
-  return'\ufeff'+[['主辦單位','組別','受督導單位'],...rows].map(r=>r.map(q).join(',')).join('\r\n')}
-const fname=(rec,ext)=>`民國${rec.year}年督導抽籤_${rec.seed}.${ext}`;
+function csvOf(rec){
+  const q=s=>`"${String(s).replace(/"/g,'""')}"`,cfg=rec.cfg,N=norm(rec);let rows;
+  if(curView()==='host')rows=[['主辦單位','主辦月份','組別','督導單位','排定月份'],...cfg.hosts.flatMap((h,hi)=>{const ms=monthsOf(N,hi).join('、');
+    return N.rows?mineOf(N,hi).map(r=>[h,ms,gName(cfg,r.g),uName(cfg,r),monthOfUnit(N,r)?monthOfUnit(N,r)+'月':'']):[[h,ms,'','','']]})];
+  else rows=[['月份','主辦單位','組別','督導單位'],...Array.from({length:12},(_,i)=>{const m=i+1,h=N.months?N.months[i]:null,k=N.assign[m],r=k&&fromKey(k);
+    return[m+'月',h==null?'':cfg.hosts[h],r?gName(cfg,r.g):'',r?uName(cfg,r):'未排定']})];
+  return'\ufeff'+rows.map(r=>r.map(q).join(',')).join('\r\n');
+}
+const fname=(rec,ext)=>`民國${rec.year}年督導抽籤_${curView()==='month'?'依月份':'依單位'}.${ext}`;
 
 async function drawImage(rec){
-  try{await Promise.all([document.fonts.load('900 40px "Noto Sans TC"'),document.fonts.load('400 24px "Noto Sans TC"')])}catch{}
-  const W=1200,P=56,GAP=24,F='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
-  const CW=(W-2*P-2*GAP)/3,HH=84,RH=104,top=270,H=top+HH+RH*4+110;
+  try{await Promise.all([document.fonts.load('900 40px "Noto Sans TC"'),document.fonts.load('400 24px "Noto Sans TC"'),document.fonts.load('700 30px "Space Grotesk"')])}catch{}
+  const cfg=rec.cfg,N=norm(rec),v=curView(),W=1200,P=56,F='"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif';
+  const GAP=24,CW=(W-2*P-2*GAP)/3,HH=84,MH=56,RH=104,RH2=64;
+  const top=270,H=v==='host'?top+HH+MH+RH*4+110:top+50+RH2*12+(N.rows?70+cfg.hosts.length*50:0)+100;
   const c=document.createElement('canvas');c.width=W*2;c.height=H*2;const x=c.getContext('2d');x.scale(2,2);
   const rr=(X,Y,w,h,r)=>{x.beginPath();if(x.roundRect)x.roundRect(X,Y,w,h,r);else x.rect(X,Y,w,h)};
   const fit=(t,w,size,weight)=>{let fs=size;x.font=`${weight} ${fs}px ${F}`;while(x.measureText(t).width>w&&fs>14){fs--;x.font=`${weight} ${fs}px ${F}`}};
+  const tag=(gi,X,Y)=>{const gn=gName(cfg,gi);x.font=`600 19px ${F}`;const gw=x.measureText(gn).width+26;rr(X,Y,gw,32,99);
+    x.lineWidth=2;x.setLineDash(gi===3?[6,4]:[]);
+    if(gi===0){x.fillStyle='#0b0b0b';x.fill();x.fillStyle='#fff'}else if(gi===2){x.fillStyle='#b8f5d0';x.fill();x.fillStyle='#0b0b0b'}else{x.strokeStyle='#0b0b0b';x.stroke();x.fillStyle='#0b0b0b'}
+    x.setLineDash([]);x.fillText(gn,X+13,Y+23);return gw};
   x.fillStyle='#fff';x.fillRect(0,0,W,H);
   x.fillStyle='#b8f5d0';x.fillRect(0,0,W,220);x.fillStyle='#0b0b0b';x.fillRect(0,218,W,4);
   x.textBaseline='alphabetic';
-  x.font=`600 24px ${F}`;x.fillText('聯合督導・各主辦單位負責的督導地點',P,70);
+  x.font=`600 24px ${F}`;x.fillText(v==='host'?'聯合督導・各主辦單位的主辦月份與督導單位':'聯合督導・每月主辦單位',P,70);
   x.font=`900 56px ${F}`;x.fillText(`民國${rec.year}年 督導抽籤結果`,P,138);
-  x.font=`500 22px ${F}`;x.fillText(`抽籤時間 ${roc(rec.at)}　｜　抽籤碼 ${rec.seed}${isOff(rec)?'　｜　正式公布':''}`,P,186);
-  rec.cfg.hosts.forEach((h,hi)=>{
-    const X=P+hi*(CW+GAP);
-    x.lineWidth=3;x.strokeStyle='#0b0b0b';rr(X,top,CW,HH+RH*4,20);x.stroke();
-    x.save();rr(X,top,CW,HH+RH*4,20);x.clip();x.fillStyle='#0b0b0b';x.fillRect(X,top,CW,HH);x.restore();
-    x.fillStyle='#fff';fit(h,CW-40,40,900);x.fillText(h,X+22,top+56);
-    mineOf(rec,hi).forEach((r,k)=>{
-      const Y=top+HH+k*RH;
-      if(k>0){x.fillStyle='#e3e3e3';x.fillRect(X+3,Y,CW-6,1)}
-      const gn=gName(rec,r.g);x.font=`600 19px ${F}`;const gw=x.measureText(gn).width+26;rr(X+22,Y+18,gw,32,99);
-      x.lineWidth=2;x.setLineDash(r.g===3?[6,4]:[]);
-      if(r.g===0){x.fillStyle='#0b0b0b';x.fill();x.fillStyle='#fff'}else if(r.g===2){x.fillStyle='#b8f5d0';x.fill();x.fillStyle='#0b0b0b'}else{x.strokeStyle='#0b0b0b';x.stroke();x.fillStyle='#0b0b0b'}
-      x.setLineDash([]);x.fillText(gn,X+35,Y+41);
-      x.fillStyle='#0b0b0b';const un=uName(rec,r)+(r.m?`（${r.m}月）`:'');fit(un,CW-44,30,900);x.fillText(un,X+22,Y+86);
+  const sub=[`抽籤時間 ${roc(rec.at)}`,N.msrc==='drawn'?`月份抽籤碼 ${rec.mseed}`:'月份：先前抽好',N.rows?`單位抽籤碼 ${rec.seed}`:'督導單位未抽'];if(isOff(rec))sub.push('正式公布');
+  fit(sub.join('　｜　'),W-2*P,22,500);x.fillText(sub.join('　｜　'),P,186);
+  if(v==='host'){
+    cfg.hosts.forEach((h,hi)=>{
+      const X=P+hi*(CW+GAP),BH=HH+MH+RH*4;
+      x.lineWidth=3;x.strokeStyle='#0b0b0b';rr(X,top,CW,BH,20);x.stroke();
+      x.save();rr(X,top,CW,BH,20);x.clip();x.fillStyle='#0b0b0b';x.fillRect(X,top,CW,HH);x.fillStyle='#f4f4f4';x.fillRect(X,top+HH,CW,MH);x.restore();
+      x.fillStyle='#fff';fit(h,CW-40,40,900);x.fillText(h,X+22,top+56);
+      const ms=monthsOf(N,hi);x.fillStyle='#0b0b0b';const mt='主辦月份　'+(ms.length?ms.join('、')+' 月':'未定');fit(mt,CW-44,22,700);x.fillText(mt,X+22,top+HH+36);
+      (N.rows?mineOf(N,hi):[]).forEach((r,k)=>{
+        const Y=top+HH+MH+k*RH;if(k>0){x.fillStyle='#e3e3e3';x.fillRect(X+3,Y,CW-6,1)}
+        tag(r.g,X+22,Y+18);const m=monthOfUnit(N,r);
+        x.fillStyle='#0b0b0b';const un=uName(cfg,r)+(m?`（${m}月）`:'');fit(un,CW-44,30,900);x.fillText(un,X+22,Y+86);
+      });
+      if(!N.rows){x.fillStyle='#8a8a8a';x.font=`500 22px ${F}`;x.fillText('督導單位尚未抽籤',X+22,top+HH+MH+60)}
     });
-  });
+  }else{
+    const cols=[P,P+170,P+430];let y=top+20;
+    x.font=`600 20px ${F}`;x.fillStyle='#5c5c5c';['月份','主辦單位','督導單位'].forEach((t,i)=>x.fillText(t,cols[i],y));y+=16;
+    for(let i=0;i<12;i++){
+      const m=i+1,Y=y+i*RH2,h=N.months?N.months[i]:null,k=N.assign[m],r=k&&fromKey(k),mid=Y+RH2/2+9;
+      if(i%2===0){x.fillStyle='#f4f4f4';x.fillRect(P-16,Y,W-2*P+32,RH2)}
+      x.fillStyle='#0b0b0b';x.font=`700 30px "Space Grotesk",${F}`;x.fillText(String(m),cols[0],mid+2);const mw=x.measureText(String(m)).width;x.font=`500 18px ${F}`;x.fillText('月',cols[0]+mw+4,mid);
+      if(h!=null){x.font=`700 22px ${F}`;const hn=cfg.hosts[h],hw=Math.min(x.measureText(hn).width+24,230);rr(cols[1],Y+13,hw,RH2-26,8);x.fill();x.fillStyle='#fff';x.fillText(hn,cols[1]+12,mid-1,hw-24)}
+      if(r){const gw=tag(r.g,cols[2],Y+16);x.fillStyle='#0b0b0b';fit(uName(cfg,r),W-P-cols[2]-gw-20,26,900);x.fillText(uName(cfg,r),cols[2]+gw+16,mid+1)}
+      else{x.fillStyle='#8a8a8a';x.font=`500 22px ${F}`;x.fillText('未排定',cols[2],mid)}
+    }
+    y+=RH2*12+56;
+    if(N.rows){x.fillStyle='#0b0b0b';x.font=`900 24px ${F}`;x.fillText('各主辦單位的督導單位（不指定月份）',P,y);
+      cfg.hosts.forEach((h,hi)=>{y+=50;x.fillStyle='#0b0b0b';x.font=`700 22px ${F}`;x.fillText(h,P,y,160);const t=mineOf(N,hi).map(r=>uName(cfg,r)).join('　');fit(t,W-2*P-180,22,400);x.fillText(t,P+180,y)})}
+  }
   x.fillStyle='#8a8a8a';x.font=`400 16px ${F}`;x.fillText('督導抽籤小幫手產生・可用抽籤碼驗證結果',P,H-36);
   return c;
 }
 
 /* ---------- 歷史 ---------- */
-function showVerify(d){const ok=verify(d);dialog(`<h3>${ok?'✓ 驗證通過':'✗ 驗證不一致'}</h3><p style="margin:0">${ok?`用抽籤碼 <b class="seed">${esc(d.seed)}</b> 重新計算，得到完全相同的結果，確認結果沒有被修改。`:'重新計算的結果和這份結果不同，內容可能被修改過。'}</p><div class="row" style="justify-content:flex-end"><button class="btn pri" onclick="this.closest('dialog').close()">關閉</button></div>`)}
+function showVerify(d){
+  const res=verify(d),bad=res.some(r=>r.ok===false);
+  dialog(`<h3>${bad?'✗ 驗證不一致':'✓ 驗證通過'}</h3><ul style="margin:0;padding-left:1.2em">${res.map(r=>`<li>${esc(r.label)}：${r.ok===null?'不需驗證':r.ok?'重新計算結果相同':'<b>重新計算結果不同，可能被修改過</b>'}</li>`).join('')}</ul>
+    <p class="note" style="margin:0">驗證是用抽籤碼重新計算一次。在「依月份」手動排定的督導月份，不在驗證範圍內。</p><div class="row" style="justify-content:flex-end"><button class="btn pri" onclick="this.closest('dialog').close()">關閉</button></div>`);
+}
 function renderHistory(){
   const L=S.draws;
-  if(!L.length){$('#hl').innerHTML='<div class="empty">還沒有抽籤紀錄。到「抽籤結果」按下一鍵抽籤，就會出現在這裡。</div>';return}
-  $('#hl').innerHTML=L.map(d=>`<div class="hi${S.cur&&S.cur.id===d.id?' cur':''}"><div><div class="meta"><b>民國${esc(d.year)}年</b>${d.id===S.official?'<span class="badge">正式公布</span>':''}<span class="seed">#${esc(d.seed)}</span>${d.alg===3?'':'<span class="badge" style="background:var(--soft);color:inherit">舊版・含月份</span>'}</div>
-    <div class="note" style="margin:4px 0 0">${esc(roc(d.at))}・${esc(hName(d,0))}：${mineOf(d,0).map(r=>esc(uName(d,r))).join('、')}…</div></div>
+  if(!L.length){$('#hl').innerHTML='<div class="empty">還沒有抽籤紀錄。到「抽籤結果」按下抽籤按鈕，就會出現在這裡。</div>';return}
+  $('#hl').innerHTML=L.map(d=>{const N=norm(d),cfg=d.cfg;
+    const what=d.alg===4?[N.msrc==='drawn'?'抽月份':'月份先前抽好',N.rows?'抽督導單位':'督導單位未抽'].join('・'):d.alg===3?'舊紀錄・只有督導單位':'舊版・地點綁月份';
+    return`<div class="hi${S.cur&&S.cur.id===d.id?' cur':''}"><div><div class="meta"><b>民國${esc(d.year)}年</b>${d.id===S.official?'<span class="badge">正式公布</span>':''}${d.seed?`<span class="seed">#${esc(d.seed)}</span>`:''}<span class="badge" style="background:var(--soft);color:inherit">${what}</span></div>
+    <div class="note" style="margin:4px 0 0">${esc(roc(d.at))}${N.rows?`・${esc(cfg.hosts[0])}：${mineOf(N,0).map(r=>esc(uName(cfg,r))).join('、')}…`:''}</div></div>
     <div class="acts"><button class="btn" data-act="open" data-id="${esc(d.id)}">查看</button><button class="btn" data-act="verify" data-id="${esc(d.id)}">驗證</button>
-    <button class="btn edit-only" data-act="official" data-id="${esc(d.id)}" ${d.id===S.official?'disabled':''}>公布</button><button class="btn edit-only" data-act="del" data-id="${esc(d.id)}">刪除</button></div></div>`).join('');
+    <button class="btn" data-act="official" data-id="${esc(d.id)}" ${d.id===S.official?'disabled':''}>公布</button><button class="btn" data-act="del" data-id="${esc(d.id)}">刪除</button></div></div>`}).join('');
 }
 function renderRefSel(){
-  const sel=$('#ref-sel'),v=sel.value;
-  sel.innerHTML=S.draws.length?S.draws.map(d=>`<option value="${esc(d.id)}">民國${esc(d.year)}年・${esc(roc(d.at))}・#${esc(d.seed)}${d.id===S.official?'（正式）':''}</option>`).join(''):'<option value="">（沒有可對照的紀錄）</option>';
-  if(S.draws.some(d=>d.id===v))sel.value=v;
+  const sel=$('#ref-sel'),v=sel.value,L=S.draws.filter(d=>norm(d).rows);
+  sel.innerHTML=L.length?L.map(d=>`<option value="${esc(d.id)}">民國${esc(d.year)}年・${esc(roc(d.at))}・#${esc(d.seed)}${d.id===S.official?'（正式）':''}</option>`).join(''):'<option value="">（沒有可對照的紀錄）</option>';
+  if(L.some(d=>d.id===v))sel.value=v;
 }
 $('#hl').addEventListener('click',async e=>{
   const b=e.target.closest('[data-act]');if(!b)return;const d=S.draws.find(x=>x.id===b.dataset.id);if(!d)return;
@@ -503,7 +655,14 @@ $('#hl').addEventListener('click',async e=>{
   if(a==='open'){S.cur=d;S.pinned=true;location.hash='#draw-'+d.id}
   if(a==='verify')showVerify(d);
   if(a==='official'){store.setOfficial(d.id);toast('已設為正式公布結果');renderAll()}
-  if(a==='del'&&await ask(`確定刪除 #${d.seed} 這筆紀錄？刪除後無法復原。`,'刪除')){store.delDraw(d.id);if(S.cur?.id===d.id){S.cur=null;S.pinned=false}toast('已刪除');renderAll()}
+  if(a==='del'&&await ask(`確定刪除 ${roc(d.at)} 的這筆紀錄？刪除後無法復原。`,'刪除')){store.delDraw(d.id);if(S.cur?.id===d.id){S.cur=null;S.pinned=false;pickDefault()}toast('已刪除');renderAll()}
+});
+
+/* ---------- 依月份：手動排定督導單位 ---------- */
+$('#months').addEventListener('change',e=>{
+  const s=e.target.closest('select[data-m]');if(!s||!canAssign())return;
+  const m=s.dataset.m;if(s.value)S.cur.assign[m]=s.value;else delete S.cur.assign[m];
+  store.saveAll();renderBoard();toast(s.value?`已排定 ${m} 月`:`已清除 ${m} 月`);
 });
 
 /* ---------- 設定 ---------- */
@@ -516,24 +675,33 @@ function buildSetup(){
   for(let g=0;g<4;g++){$('#gbox'+g).innerHTML=`<h3>第 ${g+1} 組</h3><label>組別名稱<input class="inp" id="s-g${g}"></label>
     <label>單位數<select class="inp" id="s-gn${g}">${Array.from({length:9},(_,i)=>`<option value="${i+1}">${i+1} 個</option>`).join('')}</select></label><div id="s-gu${g}" style="display:grid;gap:10px"></div>`;
     $('#s-gn'+g).addEventListener('change',e=>{unitInputs(g,+e.target.value);syncCounts()})}
+  $('#mgrid').innerHTML=Array.from({length:12},(_,i)=>`<label>${i+1} 月<select class="inp" id="s-m${i}">${[0,1,2].map(h=>`<option value="${h}"></option>`).join('')}</select></label>`).join('');
 }
 function fillSetup(){
   const c=S.cfg;$('#s-year').value=c.year;c.hosts.forEach((h,i)=>$('#s-h'+i).value=h);
   c.groups.forEach((g,gi)=>{$('#s-g'+gi).value=g.name;$('#s-gn'+gi).value=String(g.units.length);unitInputs(gi,g.units.length);g.units.forEach((u,ui)=>$(`#s-g${gi}u${ui}`).value=u)});
+  c.months.forEach((h,i)=>$('#s-m'+i).value=String(h));
   syncCounts();
 }
 function readSetup(){
   const t=id=>$(id).value.trim();
   return{year:parseInt($('#s-year').value,10)||DEF.year,hosts:[0,1,2].map(i=>t('#s-h'+i)||DEF.hosts[i]),
-    groups:[0,1,2,3].map(g=>{const nm=t('#s-g'+g)||GN[g];return{name:nm,units:Array.from({length:+$('#s-gn'+g).value},(_,u)=>t(`#s-g${g}u${u}`)||(nm+(u+1)))}})};
+    groups:[0,1,2,3].map(g=>{const nm=t('#s-g'+g)||GN[g];return{name:nm,units:Array.from({length:+$('#s-gn'+g).value},(_,u)=>t(`#s-g${g}u${u}`)||(nm+(u+1)))}}),
+    months:Array.from({length:12},(_,i)=>+$('#s-m'+i).value)};
 }
 function syncCounts(){
   const tot=[0,1,2,3].reduce((a,g)=>a+ +$('#s-gn'+g).value,0);
   $('#ucnt').innerHTML=`<span class="${tot===12?'ok':'bad'}">受督導單位共 ${tot} 個（需要剛好 12 個，每個主辦單位 4 個）</span>`;
+  const hosts=[0,1,2].map(i=>$('#s-h'+i).value.trim()||DEF.hosts[i]);
+  $$('#mgrid select').forEach(s=>[...s.options].forEach((o,i)=>o.textContent=hosts[i]));
+  const ms=Array.from({length:12},(_,i)=>+$('#s-m'+i).value),n=[0,1,2].map(h=>ms.filter(x=>x===h).length);
+  $('#mcnt').innerHTML=hosts.map((h,i)=>`<span class="${n[i]===4?'ok':'bad'}">${esc(h)}：${n[i]} 個月</span>`).join('');
 }
 $('#v-setup').addEventListener('input',()=>{S.setupDirty=true;syncCounts()});
+$('#v-setup').addEventListener('change',syncCounts);
 $('#sSave').onclick=async()=>{
   const c=readSetup();if(c.groups.reduce((a,g)=>a+g.units.length,0)!==12){toast('受督導單位總數需要剛好 12 個');return}
+  if([0,1,2].some(h=>c.months.filter(x=>x===h).length!==4)){toast('每個主辦單位需要剛好 4 個月');return}
   if(new Set(c.groups.flatMap(g=>g.units)).size<12&&!(await ask('有重複的受督導單位名稱，仍要儲存嗎？','仍要儲存')))return;
   store.saveCfg(c);S.setupDirty=false;toast('設定已儲存');renderAll();
 };
@@ -565,7 +733,10 @@ function renderAll(){
 addEventListener('hashchange',route);
 
 /* ---------- 事件 ---------- */
-$('#goBtn').onclick=doDraw;
+$('#goBtn').onclick=()=>doDraw('units');
+$('#goMonths').onclick=()=>doDraw('months');
+$('#goBoth').onclick=()=>doDraw('both');
+$$('.vt button').forEach(b=>b.onclick=()=>{prefs.view=b.dataset.view;lsSet('dz.prefs',prefs);renderBoard()});
 $('#verifyShared').onclick=()=>showVerify(S.cur);
 $('#skipBtn').onclick=()=>S.skip&&S.skip();
 $('#bText').onclick=async()=>{const t=textOf(S.cur);if(await copyText(t))toast('已複製文字，可以直接貼到 LINE');else{dialog(`<h3>結果文字</h3><textarea readonly id="tx"></textarea><p class="note" style="margin:0">自動複製失敗，請全選後複製。</p><div class="row" style="justify-content:flex-end"><button class="btn pri" onclick="this.closest('dialog').close()">關閉</button></div>`);$('#tx').value=t;$('#tx').select()}};
@@ -573,7 +744,7 @@ $('#bCsv').onclick=()=>{if(!saveFile(fname(S.cur,'csv'),new Blob([csvOf(S.cur)],
 $('#bPrint').onclick=()=>{try{window.print()}catch{}};
 $('#bImg').onclick=async()=>{
   const rec=S.cur;toast('正在產生圖片…');const c=await drawImage(rec);const url=c.toDataURL('image/png');
-  dialog(`<h3>結果圖片</h3><img src="${url}" alt="民國${esc(rec.year)}年督導抽籤結果圖片"><p class="note" style="margin:0">手機可以長按圖片儲存或分享；電腦可以按右鍵另存。</p>
+  dialog(`<h3>結果圖片（${curView()==='month'?'依月份':'依單位'}）</h3><img src="${url}" alt="民國${esc(rec.year)}年督導抽籤結果圖片"><p class="note" style="margin:0">手機可以長按圖片儲存或分享；電腦可以按右鍵另存。</p>
     <div class="row" style="justify-content:flex-end"><button class="btn" id="imgCopy">複製圖片</button><button class="btn pri" id="imgSave">下載 PNG</button><button class="btn" onclick="this.closest('dialog').close()">關閉</button></div>`);
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));
   $('#imgSave').hidden=framed;
@@ -582,14 +753,14 @@ $('#bImg').onclick=async()=>{
 };
 $('#bShare').onclick=async()=>{
   const u=location.href.split('#')[0]+'#r='+(await packRec(S.cur));
-  dialog(`<h3>分享結果連結</h3><p style="margin:0">把這個連結傳給大家（LINE、Email 都可以），對方點開就能看到這次的結果，<b>不用登入</b>，也能自己驗證和下載圖片。</p>
+  dialog(`<h3>分享結果連結</h3><p style="margin:0">把這個連結傳給大家（LINE、Email 都可以），對方點開就能看到這次的結果（月份、督導單位與已排定的月份），<b>不用登入</b>，也能切換兩種排列、驗證和下載圖片。</p>
     <textarea readonly id="lnk" style="min-height:110px;font-size:13px;word-break:break-all"></textarea>
     <div class="row" style="justify-content:flex-end"><button class="btn" id="lnkOpen">開啟預覽</button><button class="btn pri" id="lnkCopy">複製連結</button><button class="btn" onclick="this.closest('dialog').close()">關閉</button></div>`);
   $('#lnk').value=u;
   $('#lnkCopy').onclick=async()=>{if(await copyText(u))toast('已複製分享連結');else{$('#lnk').select();toast('請手動全選複製')}};
   $('#lnkOpen').onclick=()=>{$('#dlg').close();location.href=u};
 };
-$('#bOfficial').onclick=async()=>{const rec=S.cur;if(!rec)return;if(!(await ask(`把 #${rec.seed} 設為民國${rec.year}年的正式公布結果？之後分享的連結會標示「正式公布」。`,'公布')))return;
+$('#bOfficial').onclick=async()=>{const rec=S.cur;if(!rec)return;if(!(await ask(`把這筆設為民國${rec.year}年的正式公布結果？之後分享的連結會標示「正式公布」。`,'公布')))return;
   if(!S.draws.some(d=>d.id===rec.id))store.saveDraw(rec);store.setOfficial(rec.id);toast('已公布為正式結果');renderAll()};
 $('#o-ref').addEventListener('change',()=>{$('#ref-sel').disabled=!$('#o-ref').checked});
 $('#o-anim').checked=prefs.anim!==false;
@@ -603,6 +774,5 @@ buildSetup();$('#ref-sel').disabled=true;
 pickDefault();route();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
